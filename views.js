@@ -18,7 +18,7 @@ const LOGI = ["备货","印尼加工 / 烘焙","包装贴标","出口发出","�
 function fresh(){
   return {onboarded:false, coat:"classic", acc:"none", nest:"tree", name:"Kopi",
     cherries:12, fedG:0, stage:"idle", fedAmount:0, batchNo:1,
-    batches:[], ledger:40, owned:{nest:[],coat:[],acc:[]}, orders:[], coMembers:[], gifts:[], feeds:0, night:false, log:[]};
+    batches:[], ledger:40, bg:"origin", owned:{nest:[],bg:[],coat:[],acc:[]}, orders:[], coMembers:[], gifts:[], feeds:0, night:false, log:[]};
 }
 let S = load();
 function load(){ try{ const v = JSON.parse(localStorage.getItem(KEY)); if(v && v.ledger!==undefined) return Object.assign(fresh(), v);}catch(e){} return fresh(); }
@@ -150,7 +150,7 @@ class App {
       extra = '<div id="poop" style="position:absolute;right:14%;bottom:27%;z-index:11;cursor:pointer;animation:popin .6s cubic-bezier(.2,1.2,.3,1)"><svg width="78" height="66" viewBox="0 0 78 66"><ellipse cx="39" cy="58" rx="30" ry="6" fill="rgba(60,35,15,.15)"/><path d="M14 50 Q10 36 24 34 Q22 22 36 22 Q44 12 54 22 Q68 24 64 36 Q72 44 62 52 Q40 60 14 50Z" fill="#7a5236"/><ellipse cx="30" cy="38" rx="5" ry="7" fill="#d8c39a" transform="rotate(-20 30 38)"/><ellipse cx="44" cy="42" rx="5" ry="7" fill="#e2cfa6" transform="rotate(15 44 42)"/><ellipse cx="52" cy="32" rx="4" ry="6" fill="#d8c39a" transform="rotate(30 52 32)"/></svg><div style="text-align:center;font-size:11px;background:#fffdf8;border-radius:10px;padding:2px 6px;margin-top:-4px;box-shadow:0 3px 8px rgba(60,35,15,.12)">点我收集</div></div>';
     }
     const canFeed = S.stage==="idle" || S.stage==="digesting";
-    return '<div class="scene">'+nestSVG(S.nest, S.night)+'</div><div class="content">'+this.statusbar(S.night||S.nest==="moon")
+    return '<div class="scene">'+nestSVG(S.nest, S.night)+'</div><div class="content">'+this.statusbar(themeIsNight(S.bg, S.night, S.nest))
     + '<div class="topbar" style="'+(this.mode==="desktop"?"padding-top:18px":"")+'"><div style="display:flex;align-items:center;gap:10px;background:rgba(255,252,246,.75);backdrop-filter:blur(8px);padding:6px 14px 6px 8px;border-radius:999px;box-shadow:0 4px 14px rgba(60,35,15,.10)"><div style="width:30px;height:30px;border-radius:50%;background:#f1e3d0;display:flex;align-items:center;justify-content:center;font-size:15px">☕</div><div><div style="font-weight:700;font-size:15px">'+esc(S.name)+'</div><div class="muted" style="font-size:11px">'+this.stateText()+'</div></div></div>'
     + '<div style="display:flex;gap:8px;align-items:center"><button class="iconbtn" id="nightBtn" title="日夜切换">'+(S.night?"🌙":"☀️")+'</button><button class="iconbtn" id="styleBtn">'+IC.gear+'</button><div style="background:rgba(255,252,246,.75);border-radius:50%;backdrop-filter:blur(8px)" id="ringBtn" title="账本进度">'+this.ring(pct)+'</div></div></div>'
     + extra

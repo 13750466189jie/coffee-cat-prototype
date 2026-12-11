@@ -5,8 +5,8 @@
  */
 (function(){
 "use strict";
-var TABS = [["nest","猫窝"],["coat","皮肤"],["acc","配饰"]];
-var KEYOF = {nest:"nest", coat:"coat", acc:"acc"};
+var TABS = [["nest","猫窝"],["bg","背景"],["coat","皮肤"],["acc","配饰"]];
+var KEYOF = {nest:"nest", bg:"bg", coat:"coat", acc:"acc"};
 var META = {
   nest:{
     tree:{desc:"遮荫树上的藤编吊篮小屋，清晨的光从叶隙里洒下来。", chips:["清晨光","树屋"], price:0},
@@ -15,24 +15,38 @@ var META = {
     moon:{desc:"夜行主题：古树洞里亮着暖光，萤火虫在身边慢慢飘。", chips:["夜行限定","萤火虫"], price:18},
     batik:{desc:"蜡染纹样的 Joglo 式凉亭，每一处都是印尼手艺的细节。", chips:["蜡染纹样","Joglo"], price:18}
   },
+  bg:{
+    origin:{desc:"跟随猫窝自带的景色：白天的咖啡园，或月光树洞的夜色。", chips:["默认","随猫窝"], price:0},
+    forest:{desc:"清晨的热带雨林，薄雾在树冠间流动，空气里带着露水的凉意。", chips:["清晨","薄雾"], price:0},
+    terrace:{desc:"巴厘岛层层叠叠的稻田梯田，水面映着蓝天，椰树随风轻摆。", chips:["梯田","蓝天"], price:0},
+    sunset:{desc:"苏门答腊的火山在晚霞里变成剪影，太阳慢慢落到山后。", chips:["日落","火山"], price:12},
+    rainnight:{desc:"爪哇的雨夜，雨丝斜斜落下，远处屋舍亮着一盏暖窗。", chips:["雨夜","限定氛围"], price:12},
+    starfire:{desc:"满天星斗下，萤火虫在咖啡园里一明一灭。", chips:["星空","萤火虫"], price:12},
+    lantern:{desc:"节日限定：夜空下挂起一串串红灯笼，暖光映着月色。", chips:["节日限定","灯笼"], price:12}
+  },
   coat:{
     classic:{desc:"最接近野外棕榈狸的灰棕色：白面罩、身上的斑纹、黑色尾尖。", chips:["原型配色"], price:0},
     cream:{desc:"暖调的奶咖色毛发，像刚打好奶泡的一杯拿铁。", chips:["暖调"], price:0},
-    charcoal:{desc:"深灰墨色，夜里更有气质，白色面罩格外清晰。", chips:["深色系"], price:6},
-    cinnamon:{desc:"肉桂般的暖红棕，像刚烘好的一锅中度烘焙豆。", chips:["暖红棕"], price:6}
+    charcoal:{desc:"深灰墨色，夜里更有气质，白色面罩格外清晰。", chips:["深色系"], price:12},
+    cinnamon:{desc:"肉桂般的暖红棕，像刚烘好的一锅中度烘焙豆。", chips:["暖红棕"], price:12}
   },
   acc:{
     none:{name:"无配饰", desc:"什么都不戴，看它最自然的样子。", chips:["素净"], price:0},
     scarf:{desc:"红色针织小围巾，冬天和一杯热咖啡最配。", chips:["针织"], price:0},
-    pendant:{desc:"一颗烘焙咖啡豆做成的吊坠，挂在胸前。", chips:["咖啡豆"], price:6},
-    batik:{desc:"印尼巴迪克蜡染围兜，金色纹样致敬爪哇手艺。", chips:["印尼风"], price:8},
-    hat:{desc:"东南亚田间常见的草帽，遮阳，也很精神。", chips:["遮阳"], price:8}
+    pendant:{desc:"一颗烘焙咖啡豆做成的吊坠，挂在胸前。", chips:["咖啡豆"], price:3},
+    batik:{desc:"印尼巴迪克蜡染围兜，金色纹样致敬爪哇手艺。", chips:["印尼风"], price:6},
+    hat:{desc:"东南亚田间常见的草帽，遮阳，也很精神。", chips:["遮阳"], price:5}
   }
 };
-function nameOf(tab,k){ var m=META[tab][k]; if(m&&m.name) return m.name; return tab==="nest"?NESTS[k].name:tab==="coat"?COATS[k].name:ACCS[k]; }
-function ownedList(tab){ if(!S.owned) S.owned={nest:[],coat:[],acc:[]}; if(!S.owned[tab]) S.owned[tab]=[]; return S.owned[tab]; }
+function nameOf(tab,k){ var m=META[tab][k]; if(m&&m.name) return m.name; return tab==="nest"?NESTS[k].name:tab==="bg"?BGTHEMES[k].name:tab==="coat"?COATS[k].name:ACCS[k]; }
+function ownedList(tab){ if(!S.owned) S.owned={nest:[],bg:[],coat:[],acc:[]}; if(!S.owned[tab]) S.owned[tab]=[]; return S.owned[tab]; }
 function isOwned(tab,k){ return META[tab][k].price===0 || ownedList(tab).indexOf(k)>=0 || S[KEYOF[tab]]===k; }
-function itemsOf(tab){ return Object.keys(META[tab]).filter(function(k){ return tab==="nest"?!!NESTS[k]:tab==="coat"?!!COATS[k]:(k in ACCS); }); }
+function darkSlide(t,k){
+  if(t==="bg") return themeIsNight(k, S.night, S.nest);
+  if(t==="nest") return (S.bg && S.bg!=="origin") ? themeIsNight(S.bg, S.night, k) : !!(k==="moon" || S.night);
+  return false;
+}
+function itemsOf(tab){ return Object.keys(META[tab]).filter(function(k){ return tab==="nest"?!!NESTS[k]:tab==="bg"?!!BGTHEMES[k]:tab==="coat"?!!COATS[k]:(k in ACCS); }); }
 
 var IC_L='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 5l-7 7 7 7"/></svg>';
 var IC_R='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 5l7 7-7 7"/></svg>';
@@ -73,12 +87,13 @@ App.prototype.mountGallery = function(){
     cur = (g.idx[t]!==undefined && g.idx[t]<items.length) ? g.idx[t] : eq; g.idx[t] = cur;
     W = track.clientWidth || W;
     track.className = "gal-track tab-"+t;
-    track.innerHTML = items.map(function(k,i){ return '<div class="gal-slide" data-i="'+i+'" data-dark="'+((k==="moon"||S.night)?1:0)+'"><div class="gal-shift"><div class="gal-scene"></div><div class="gal-halo"></div><div class="gal-catw"><div class="gal-cat"></div></div></div></div>'; }).join("");
+    track.innerHTML = items.map(function(k,i){ return '<div class="gal-slide" data-i="'+i+'" data-dark="'+(darkSlide(t,k)?1:0)+'"><div class="gal-shift"><div class="gal-scene"></div><div class="gal-halo"></div><div class="gal-catw"><div class="gal-cat"></div></div></div></div>'; }).join("");
     slides = [].slice.call(track.querySelectorAll(".gal-slide"));
     // 皮肤 / 配饰：所有卡片共用当前猫窝做背景，猫在前景滑动；猫窝：每张卡片各自一个场景
-    root.dataset.dark = (S.night||S.nest==="moon")?1:0;
-    bg.innerHTML = t==="nest" ? "" : '<div class="gal-shift">'+nestSVG(S.nest, S.night)+'</div><div class="gal-bgveil"></div>';
-    bg.style.display = t==="nest" ? "none" : "";
+    root.dataset.dark = themeIsNight(S.bg, S.night, S.nest)?1:0;
+    var ownScene = (t==="nest"||t==="bg");
+    bg.innerHTML = ownScene ? "" : '<div class="gal-shift">'+nestSVG(S.nest, S.night, S.bg)+'</div><div class="gal-bgveil"></div>';
+    bg.style.display = ownScene ? "none" : "";
     dotsEl.innerHTML = items.map(function(){ return "<i></i>"; }).join("");
     var prev = track.style.scrollSnapType; track.style.scrollSnapType = "none";
     track.scrollLeft = cur*W; track.style.scrollSnapType = prev;
@@ -89,7 +104,8 @@ App.prototype.mountGallery = function(){
     var s = slides[i]; if(!s || s.dataset.ready) return; s.dataset.ready = 1;
     var k = items[i];
     var opts = {coat:S.coat, acc:S.acc};
-    if(tab==="nest"){ s.querySelector(".gal-scene").innerHTML = nestSVG(k, S.night); }
+    if(tab==="nest"){ s.querySelector(".gal-scene").innerHTML = nestSVG(k, S.night, S.bg); }
+    if(tab==="bg"){ s.querySelector(".gal-scene").innerHTML = nestSVG(S.nest, S.night, k); }
     if(tab==="coat") opts.coat = k;
     if(tab==="acc") opts.acc = k;
     if(tab!=="nest"){
@@ -108,7 +124,7 @@ App.prototype.mountGallery = function(){
       if(a>=1.4){ if(s._off) continue; s._off = 1; s.style.visibility = "hidden"; continue; }
       if(s._off){ s._off = 0; s.style.visibility = ""; }
       var sc = s.querySelector(".gal-scene"), cw = s.querySelector(".gal-catw"), ha = s.querySelector(".gal-halo");
-      if(tab==="nest") sc.style.transform = "translate3d("+(-p*W*.14).toFixed(1)+"px,0,0) scale("+(1+.28*a).toFixed(3)+")";
+      if(tab==="nest"||tab==="bg") sc.style.transform = "translate3d("+(-p*W*.14).toFixed(1)+"px,0,0) scale("+(1+.28*a).toFixed(3)+")";
       cw.style.transform = "translate3d("+(p*W*.12).toFixed(1)+"px,0,0) scale("+(1-.12*a).toFixed(3)+")";
       cw.style.opacity = (1-.6*Math.min(1,a)).toFixed(2);
       ha.style.transform = "translate3d("+(-p*W*.2).toFixed(1)+"px,0,0) scale("+(1-.15*a).toFixed(3)+")";
@@ -203,13 +219,13 @@ App.prototype.mountGallery = function(){
     openBuy(k);
   }
   function thumb(k){
-    if(tab==="nest") return '<div class="gal-th" style="overflow:hidden">'+nestSVG(k,S.night).replace("xMidYMid slice","xMidYMid slice")+'</div>';
+    if(tab==="nest"||tab==="bg") return '<div class="gal-th" style="overflow:hidden">'+nestSVG(tab==="bg"?S.nest:k,S.night,tab==="bg"?k:S.bg).replace("xMidYMid slice","xMidYMid slice")+'</div>';
     return '<div class="gal-th">'+catSVG({coat:tab==="coat"?k:S.coat, acc:tab==="acc"?k:S.acc})+'</div>';
   }
   function closeModal(m){ m.classList.remove("show"); setTimeout(function(){ m.remove(); }, 320); }
   function openBuy(k){
     var it = META[tab][k], m = document.createElement("div"); m.className = "gal-modal";
-    var typeName = tab==="nest"?"猫窝":tab==="coat"?"皮肤":"配饰";
+    var typeName = tab==="nest"?"猫窝":tab==="bg"?"背景主题":tab==="coat"?"皮肤":"配饰";
     m.innerHTML = '<div class="gm-scrim"></div><div class="gm-card"><div class="gm-grab"></div>'
       + '<div class="gm-row">'+thumb(k)+'<div class="gm-meta"><div class="serif gm-n">'+nameOf(tab,k)+'</div><div class="gm-s">'+typeName+' · 永久拥有</div></div><div class="gm-p">¥'+it.price+'</div></div>'
       + '<div class="gm-line"><span>支付方式</span><b>微信支付（演示）</b></div>'

@@ -93,10 +93,13 @@ function weaveLines(id, stroke){
   return '';
 }
 
-function nestSVG(nest, night){
+function nestSVG(nest, night, theme){
+  if(theme===undefined && typeof S!=="undefined") theme = S.bg;
   const W=390,H=844, id="s"+(SCENESEQ++)+"_";
-  const isNight = !!(night || nest==="moon");
+  const customTheme = !!(theme && theme!=="origin" && BGTHEMES[theme]);
+  const isNight = themeIsNight(theme, night, nest);
   const morning = nest==="volcano" || nest==="tree";
+  const sunX = nest==="volcano"? 306 : 316, sunY = morning? 160 : 118;
   const U = n => "url(#"+id+n+")";
   let d = '<defs>';
   if(isNight) d += '<linearGradient id="'+id+'sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0c1430"/><stop offset=".45" stop-color="#222c56"/><stop offset=".8" stop-color="#464066"/><stop offset="1" stop-color="#665264"/></linearGradient>';
@@ -138,13 +141,16 @@ function nestSVG(nest, night){
    + '<pattern id="'+id+'batik" width="36" height="36" patternUnits="userSpaceOnUse"><rect width="36" height="36" fill="#7a4a26"/><g fill="none" stroke="#e9cf9a" stroke-width="1.3"><circle cx="18" cy="18" r="7"/><circle cx="18" cy="18" r="3"/><path d="M0 0 Q9 9 0 18 Q-9 9 0 0Z"/><path d="M36 0 Q45 9 36 18 Q27 9 36 0Z"/><path d="M0 36 Q9 27 18 36 Q9 45 0 36Z"/></g><g fill="#e9cf9a"><circle cx="18" cy="18" r="1.2"/><circle cx="0" cy="0" r="1.5"/><circle cx="36" cy="36" r="1.5"/></g><g fill="#c8553d" opacity=".85"><circle cx="18" cy="0" r="1.6"/><circle cx="18" cy="36" r="1.6"/><circle cx="0" cy="18" r="1.6"/><circle cx="36" cy="18" r="1.6"/></g></pattern>'
    + '<pattern id="'+id+'batikD" width="36" height="36" patternUnits="userSpaceOnUse"><rect width="36" height="36" fill="#3e2616"/><g fill="none" stroke="#a88a58" stroke-width="1.3"><circle cx="18" cy="18" r="7"/><circle cx="18" cy="18" r="3"/></g></pattern>'
    + '<radialGradient id="'+id+'vig" cx="50%" cy="45%" r="75%"><stop offset=".6" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="'+(isNight?"#050814":"#2a1a0c")+'" stop-opacity="'+(isNight?.45:.24)+'"/></radialGradient>'
+   + (customTheme? themeDefs(theme, id) : '')
    + '</defs>';
 
   let s = '<svg class="nest-svg" viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="xMidYMid slice" style="width:100%;height:100%;display:block">' + d;
+  if(customTheme){
+    s += themeBg(theme, id, nest);
+  } else {
   s += '<rect width="'+W+'" height="'+H+'" fill="'+U("sky")+'"/>';
 
   // ---- 天体 ----
-  const sunX = nest==="volcano"? 306 : 316, sunY = morning? 160 : 118;
   if(isNight){
     s += '<circle cx="300" cy="140" r="96" fill="'+U("glow")+'" opacity=".32"/>';
     s += '<circle cx="300" cy="140" r="32" fill="'+U("moon")+'"/>';
@@ -177,6 +183,8 @@ function nestSVG(nest, night){
   // 地面明暗
   s += '<ellipse cx="195" cy="600" rx="240" ry="70" fill="'+(isNight?"#3a4a60":"#fff0c0")+'" opacity="'+(isNight?.06:.16)+'" filter="'+U("blur14")+'"/>';
   s += '<ellipse cx="195" cy="800" rx="260" ry="90" fill="#000" opacity=".16" filter="'+U("blur14")+'"/>';
+
+  }
 
   // ---- 各猫窝主体 ----
   if(nest==="tree"){
@@ -365,5 +373,158 @@ function nestSVG(nest, night){
   s += '<rect width="'+W+'" height="'+H+'" fill="'+U("vig")+'" pointer-events="none"/>';
   s += '<rect width="'+W+'" height="'+H+'" filter="'+U("grain")+'" opacity=".55" pointer-events="none"/>';
   s += '</svg>';
+  return s;
+}
+
+// ---------- 背景主题：只替换天空 / 远景 / 地面，猫窝主体与猫保持不变，可与任意猫窝自由组合 ----------
+const BGTHEMES = {
+  origin:{name:"猫窝原景", night:false},
+  forest:{name:"雨林晨雾", night:false},
+  terrace:{name:"巴厘梯田", night:false},
+  sunset:{name:"苏门答腊火山日落", night:false},
+  rainnight:{name:"爪哇雨夜", night:true},
+  starfire:{name:"星空萤火", night:true},
+  lantern:{name:"节日限定灯笼", night:true}
+};
+function themeIsNight(theme, night, nest){
+  if(theme && theme!=="origin" && BGTHEMES[theme]) return BGTHEMES[theme].night;
+  return !!(night || nest==="moon");
+}
+function themeDefs(theme, id){
+  const G = (n, stops, x2, y2) => '<linearGradient id="'+id+n+'" x1="0" y1="0" x2="'+(x2||0)+'" y2="'+(y2===undefined?1:y2)+'">'+stops.map(s=>'<stop offset="'+s[0]+'" stop-color="'+s[1]+'"'+(s[2]!==undefined?' stop-opacity="'+s[2]+'"':'')+'/>').join("")+'</linearGradient>';
+  let d = "";
+  d += G("tForest", [[0,"#b9d6d2"],[.4,"#dbe8d6"],[.75,"#f2ecd2"],[1,"#e6e2c0"]]);
+  d += G("tTerrace", [[0,"#5aa6dc"],[.45,"#a9d6ec"],[.8,"#e3f0e2"],[1,"#f4ecd0"]]);
+  d += G("tSunset", [[0,"#3b3a78"],[.3,"#8a4f86"],[.55,"#d9666a"],[.78,"#f59a55"],[1,"#ffd08a"]]);
+  d += G("tRain", [[0,"#0a1024"],[.5,"#182444"],[.8,"#26345a"],[1,"#34405e"]]);
+  d += G("tStar", [[0,"#05081c"],[.45,"#0f1840"],[.8,"#1f2a5a"],[1,"#2c3460"]]);
+  d += G("tLant", [[0,"#1a1438"],[.45,"#3a2450"],[.75,"#6a3450"],[1,"#8a4450"]]);
+  d += '<radialGradient id="'+id+'tSunO" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#fff1c0"/><stop offset=".45" stop-color="#ffb25a" stop-opacity=".7"/><stop offset="1" stop-color="#ff8a3a" stop-opacity="0"/></radialGradient>';
+  d += '<radialGradient id="'+id+'tGlowR" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#ff6a4a" stop-opacity=".8"/><stop offset="1" stop-color="#ff6a4a" stop-opacity="0"/></radialGradient>';
+  d += '<radialGradient id="'+id+'tGlowY" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#ffd27a" stop-opacity=".75"/><stop offset="1" stop-color="#ffb347" stop-opacity="0"/></radialGradient>';
+  d += G("tGroundF", [[0,"#6f9a52"],[.55,"#567f40"],[1,"#3a5e2c"]]);
+  d += G("tGroundT", [[0,"#7fae55"],[.55,"#5f8f42"],[1,"#3f6a2e"]]);
+  d += G("tGroundS", [[0,"#8a6a48"],[.55,"#6a4e36"],[1,"#44301f"]]);
+  d += G("tGroundN", [[0,"#24303a"],[.55,"#1c262e"],[1,"#121a20"]]);
+  d += G("tGroundL", [[0,"#3a3040"],[.55,"#2c2432"],[1,"#1c1622"]]);
+  return d;
+}
+function themeBg(theme, id, nest){
+  const U = n => "url(#"+id+n+")";
+  const W = 390;
+  let s = "";
+  const sky = {forest:"tForest", terrace:"tTerrace", sunset:"tSunset", rainnight:"tRain", starfire:"tStar", lantern:"tLant"}[theme];
+  s += '<rect width="'+W+'" height="844" fill="'+U(sky)+'"/>';
+  const mist = (y, op, col) => '<ellipse cx="195" cy="'+y+'" rx="250" ry="26" fill="'+(col||"#fff")+'" opacity="'+op+'" filter="'+U("blur14")+'"/>';
+  const stars = (n, y0, h, col) => { let o=""; for(let i=0;i<n;i++){ const x=(i*83+17)%W, y=y0+(i*47)%h; o+='<circle class="star" cx="'+x+'" cy="'+y+'" r="'+(i%4?0.8:1.5)+'" fill="'+(col||"#fff")+'" opacity="'+(0.35+(i%5)*.13)+'"/>'; } return o; };
+  const fireflies = (n, y0, h) => { let o=""; for(let i=0;i<n;i++){ const x=20+((i*67)%350), y=y0+((i*41)%h); o += '<circle class="firefly" cx="'+x+'" cy="'+y+'" r="9" fill="'+U("glow")+'" style="animation-delay:'+(i*.45)+'s"/><circle class="firefly" cx="'+x+'" cy="'+y+'" r="2.2" fill="#fbf6b0" style="animation-delay:'+(i*.45)+'s"/>'; } return o; };
+  const treeSil = (x, base, h, w, col, op) => '<g opacity="'+(op||1)+'"><rect x="'+(x-w*.12)+'" y="'+(base-h*.55)+'" width="'+(w*.24)+'" height="'+(h*.55)+'" fill="'+col+'"/><ellipse cx="'+x+'" cy="'+(base-h*.7)+'" rx="'+(w*.55)+'" ry="'+(h*.32)+'" fill="'+col+'"/><ellipse cx="'+(x-w*.3)+'" cy="'+(base-h*.55)+'" rx="'+(w*.35)+'" ry="'+(h*.22)+'" fill="'+col+'"/><ellipse cx="'+(x+w*.32)+'" cy="'+(base-h*.56)+'" rx="'+(w*.36)+'" ry="'+(h*.22)+'" fill="'+col+'"/></g>';
+
+  if(theme==="forest"){
+    s += '<circle cx="300" cy="120" r="120" fill="'+U("sun")+'" opacity=".8"/>';
+    // 远层雨林剪影
+    s += '<path d="M-20 420 Q60 330 140 380 T300 360 T420 350 L420 560 L-20 560Z" fill="#9cbfae" opacity=".7"/>';
+    s += treeSil(60, 440, 230, 150, "#7fae98", .75) + treeSil(330, 440, 260, 170, "#7fae98", .75) + treeSil(200, 430, 180, 120, "#8fb9a4", .6);
+    s += mist(330, .75) + mist(400, .85);
+    s += treeSil(20, 470, 200, 130, "#4f8a62", .85) + treeSil(370, 470, 220, 140, "#4f8a62", .85);
+    s += mist(450, .8);
+    s += '<rect x="0" y="446" width="'+W+'" height="398" fill="'+U("tGroundF")+'"/>';
+    s += plantation(456, 4, "#5f8a42", "#507a38", false);
+    // 蕨类与地面雾
+    s += mist(560, .35) ;
+    s += '<ellipse cx="195" cy="610" rx="240" ry="70" fill="#fff6d0" opacity=".14" filter="'+U("blur14")+'"/>';
+    // 光束
+    s += '<g filter="'+U("blur6")+'" style="mix-blend-mode:screen" opacity=".8"><path d="M300 120 L120 820 L200 840Z" fill="'+U("ray")+'"/><path d="M300 120 L250 840 L320 830Z" fill="'+U("ray")+'"/></g>';
+  }
+  if(theme==="terrace"){
+    s += '<circle cx="80" cy="120" r="130" fill="'+U("sun")+'"/>';
+    s += '<circle cx="80" cy="120" r="26" fill="#fffaf0" opacity=".95"/>';
+    s += '<g fill="#fff" opacity=".75" filter="'+U("blur3")+'"><ellipse cx="250" cy="110" rx="50" ry="12"/><ellipse cx="282" cy="102" rx="30" ry="12"/><ellipse cx="150" cy="180" rx="40" ry="8"/></g>';
+    // 远山与火山
+    s += '<path d="M150 400 L262 240 L292 256 L320 236 L410 400Z" fill="#8aa0b4" opacity=".8"/>';
+    s += '<path d="M-20 410 Q80 330 180 390 T420 370 L420 560 L-20 560Z" fill="#9ab8a0" opacity=".8"/>';
+    s += mist(400, .5);
+    s += '<rect x="0" y="420" width="'+W+'" height="424" fill="'+U("tGroundT")+'"/>';
+    // 梯田：层层弧形台阶，带水面反光
+    const cols = [["#a8cf6a","#6f9e46"],["#9cc862","#659446"],["#8fbf5a","#5c8c40"],["#84b454","#54843a"],["#79aa4e","#4c7a34"],["#6ea048","#467232"]];
+    for(let r=0;r<6;r++){
+      const y = 424 + r*40, dip = 34 + r*4;
+      s += '<path d="M-10 '+y+' Q195 '+(y+dip)+' 400 '+y+' L400 '+(y+44)+' Q195 '+(y+dip+44)+' -10 '+(y+44)+'Z" fill="'+cols[r][1]+'"/>';
+      s += '<path d="M-10 '+(y-6)+' Q195 '+(y+dip-6)+' 400 '+(y-6)+' L400 '+(y+14)+' Q195 '+(y+dip+14)+' -10 '+(y+14)+'Z" fill="'+cols[r][0]+'"/>';
+      s += '<path d="M-10 '+(y-4)+' Q195 '+(y+dip-4)+' 400 '+(y-4)+'" stroke="#e8f6ff" stroke-width="'+(2.2+r*.4)+'" fill="none" opacity=".55"/>';
+      s += '<path d="M-10 '+(y+12)+' Q195 '+(y+dip+12)+' 400 '+(y+12)+'" stroke="#2f5a26" stroke-width="1.4" fill="none" opacity=".25"/>';
+    }
+    // 椰树
+    const palm = (x,y,sc,flip) => '<g transform="translate('+x+' '+y+') scale('+(flip?-sc:sc)+' '+sc+')"><path d="M0 0 Q6 -60 -4 -120" stroke="#6a4a2c" stroke-width="6" fill="none" stroke-linecap="round"/><g fill="#2f6a34"><path d="M-4 -120 Q-50 -140 -80 -120 Q-46 -128 -4 -112Z"/><path d="M-4 -120 Q-40 -160 -60 -180 Q-30 -150 -2 -116Z"/><path d="M-4 -120 Q20 -170 60 -176 Q30 -150 -2 -114Z"/><path d="M-4 -120 Q50 -130 86 -110 Q46 -122 -2 -112Z"/><path d="M-4 -120 Q-10 -170 0 -196 Q6 -160 -2 -116Z"/></g></g>';
+    s += palm(352, 470, .95, false) + palm(30, 500, .7, true);
+  }
+  if(theme==="sunset"){
+    // 太阳落在火山后
+    s += '<circle cx="262" cy="250" r="170" fill="'+U("tSunO")+'"/>';
+    s += '<circle cx="262" cy="250" r="46" fill="#ffe2a0" opacity=".95"/>';
+    s += '<g fill="#ffd9a8" opacity=".45" filter="'+U("blur3")+'"><ellipse cx="90" cy="150" rx="60" ry="9"/><ellipse cx="130" cy="140" rx="36" ry="8"/><ellipse cx="330" cy="120" rx="44" ry="7"/></g>';
+    // 火山剪影
+    s += '<path d="M96 440 L250 200 L270 214 L292 198 L334 250 L440 440Z" fill="#4a2c4e"/>';
+    s += '<path d="M250 200 L270 214 L292 198 L286 226 L262 222Z" fill="#6a3e5e"/>';
+    s += '<path d="M270 206 C 262 184 278 170 270 146 C 286 168 278 190 288 200Z" fill="#ffd0b0" opacity=".45" filter="'+U("blur3")+'"/>';
+    s += '<path d="M-20 450 L84 300 L196 450Z" fill="#5a3454" opacity=".9"/>';
+    s += '<path d="M-20 470 Q100 404 220 446 T420 436 L420 560 L-20 560Z" fill="#6a3c48" opacity=".92"/>';
+    s += mist(446, .5, "#ffd2a0");
+    s += '<rect x="0" y="446" width="'+W+'" height="398" fill="'+U("tGroundS")+'"/>';
+    s += plantation(456, 5, "#6a5236", "#5a442c", true);
+    s += '<ellipse cx="195" cy="600" rx="240" ry="70" fill="#ffb870" opacity=".18" filter="'+U("blur14")+'"/>';
+    // 归鸟
+    s += '<g stroke="#3a2040" stroke-width="1.6" fill="none" opacity=".7"><path d="M110 190 q6 -6 12 0 q6 -6 12 0"/><path d="M140 214 q5 -5 10 0 q5 -5 10 0"/><path d="M92 222 q4 -4 8 0 q4 -4 8 0"/></g>';
+  }
+  if(theme==="rainnight"){
+    s += '<circle cx="300" cy="130" r="80" fill="'+U("glow")+'" opacity=".16"/>';
+    s += '<circle cx="300" cy="130" r="28" fill="'+U("moon")+'" opacity=".55"/>';
+    // 云
+    s += '<g fill="#0e1630" opacity=".8" filter="'+U("blur6")+'"><ellipse cx="80" cy="90" rx="110" ry="30"/><ellipse cx="300" cy="70" rx="130" ry="34"/><ellipse cx="200" cy="130" rx="90" ry="20"/></g>';
+    s += '<path d="M-20 420 Q60 350 140 400 T300 380 T420 372 L420 560 L-20 560Z" fill="#1a2440" opacity=".9"/>';
+    s += '<path d="M-20 450 Q90 400 200 440 T420 430 L420 560 L-20 560Z" fill="#16203a"/>';
+    s += '<rect x="0" y="446" width="'+W+'" height="398" fill="'+U("tGroundN")+'"/>';
+    s += plantation(456, 5, "#1e2c2c", "#182426", true);
+    // 远处屋舍暖窗
+    s += '<g transform="translate(300 420)"><path d="M-30 26 L0 0 L30 26Z" fill="#2a2438"/><rect x="-22" y="26" width="44" height="26" fill="#2a2438"/><rect x="-8" y="32" width="14" height="12" fill="#ffc86a" opacity=".9"/><circle cx="-1" cy="38" r="26" fill="'+U("tGlowY")+'" opacity=".6"/></g>';
+    // 雨丝
+    s += '<g class="rain" stroke="#bcd0f0" stroke-width="1.1" opacity=".38" stroke-linecap="round">';
+    for(let i=0;i<70;i++){ const x=(i*57+11)%410-10, y=(i*97+23)%860-20, L=16+(i%4)*5; s += '<path d="M'+x+' '+y+' l-5 '+L+'"/>'; }
+    s += '</g>';
+    // 地面积水反光
+    s += '<ellipse cx="120" cy="790" rx="70" ry="8" fill="#8aa6d8" opacity=".14"/><ellipse cx="290" cy="820" rx="80" ry="8" fill="#8aa6d8" opacity=".12"/>';
+  }
+  if(theme==="starfire"){
+    s += stars(90, 10, 420);
+    // 银河
+    s += '<path d="M-20 300 Q120 200 250 120 T420 20 L420 90 Q300 140 180 240 T-20 360Z" fill="#8a9ae0" opacity=".10" filter="'+U("blur14")+'"/>';
+    s += '<circle cx="300" cy="130" r="90" fill="'+U("glow")+'" opacity=".22"/>';
+    s += '<circle cx="300" cy="130" r="30" fill="'+U("moon")+'"/>';
+    s += '<circle cx="290" cy="122" r="5" fill="#d9cca0" opacity=".5"/><circle cx="310" cy="140" r="3.5" fill="#d9cca0" opacity=".45"/>';
+    s += '<path d="M-20 420 Q60 350 140 400 T300 380 T420 372 L420 560 L-20 560Z" fill="#141c3c" opacity=".95"/>';
+    s += treeSil(40, 450, 200, 140, "#0e1630", 1) + treeSil(360, 450, 230, 150, "#0e1630", 1);
+    s += '<path d="M-20 450 Q90 400 200 440 T420 430 L420 560 L-20 560Z" fill="#101830"/>';
+    s += '<rect x="0" y="446" width="'+W+'" height="398" fill="'+U("tGroundN")+'"/>';
+    s += plantation(456, 5, "#18242a", "#142024", true);
+    s += fireflies(22, 360, 420);
+  }
+  if(theme==="lantern"){
+    s += stars(40, 10, 260);
+    s += '<circle cx="310" cy="120" r="80" fill="'+U("glow")+'" opacity=".25"/>';
+    s += '<circle cx="310" cy="120" r="30" fill="'+U("moon")+'"/>';
+    s += '<path d="M-20 430 Q60 360 140 410 T300 390 T420 382 L420 560 L-20 560Z" fill="#2c1e3c" opacity=".95"/>';
+    s += '<path d="M-20 456 Q90 410 200 446 T420 436 L420 560 L-20 560Z" fill="#261a32"/>';
+    // 屋檐与灯笼串
+    const lantern = (x, y, sc) => '<g transform="translate('+x+' '+y+') scale('+sc+')"><path d="M0 -18 v8" stroke="#3a1a14" stroke-width="1.4"/><ellipse cx="0" cy="0" rx="15" ry="18" fill="#d8362a"/><ellipse cx="0" cy="0" rx="15" ry="18" fill="'+U("tGlowR")+'" opacity=".5"/><g stroke="#8a1c16" stroke-width=".8" opacity=".6"><path d="M-7 -16 Q-10 0 -7 16"/><path d="M7 -16 Q10 0 7 16"/><path d="M0 -18 V18"/></g><rect x="-6" y="-20" width="12" height="4" rx="1" fill="#f0c060"/><rect x="-6" y="16" width="12" height="4" rx="1" fill="#f0c060"/><path d="M0 20 v12" stroke="#f0c060" stroke-width="1.6"/><circle cx="0" cy="0" r="30" fill="'+U("tGlowR")+'" opacity=".55"/></g>';
+    s += '<path d="M-10 150 Q195 210 400 150" stroke="#3a2030" stroke-width="2" fill="none"/>';
+    s += '<path d="M-10 250 Q195 300 400 250" stroke="#3a2030" stroke-width="2" fill="none"/>';
+    [30,110,195,280,360].forEach((x,i)=>{ const y = 150 + Math.sin(Math.PI*x/390)*58; s += lantern(x, y+22, i%2?.85:1); });
+    [70,150,240,325].forEach((x,i)=>{ const y = 250 + Math.sin(Math.PI*x/390)*48; s += lantern(x, y+20, i%2?1:.82); });
+    s += '<rect x="0" y="446" width="'+W+'" height="398" fill="'+U("tGroundL")+'"/>';
+    s += plantation(456, 5, "#2e2434", "#261e2c", true);
+    s += '<ellipse cx="195" cy="600" rx="240" ry="70" fill="#ff8a5a" opacity=".10" filter="'+U("blur14")+'"/>';
+    // 飘落的花瓣 / 小灯点
+    for(let i=0;i<12;i++){ const x=20+((i*71)%350), y=320+((i*53)%300); s += '<ellipse cx="'+x+'" cy="'+y+'" rx="3" ry="1.8" fill="#f2a0a0" opacity=".55" transform="rotate('+(i*37)+' '+x+' '+y+')"/>'; }
+  }
   return s;
 }
