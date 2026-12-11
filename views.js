@@ -61,6 +61,7 @@ class App {
     const cur = this.view;
     this.navEl.innerHTML = NAVS.map(n=>'<button class="navi '+(cur===n[0] || (n[0]==="trace"&&cur==="order") || (n[0]==="ledger"&&cur==="ship") ?"on":"")+'" data-v="'+n[0]+'">'+n[2]+'<span>'+n[1]+'</span></button>').join("");
     this.navEl.querySelectorAll(".navi").forEach(b=>b.onclick=()=>this.go(b.dataset.v));
+    if(this._navCur!==cur){ this._navCur=cur; const on=this.navEl.querySelector(".navi.on"); if(on) on.classList.add("pop"); }   // 切换标签时图标弹一下
   }
   statusbar(light){ return this.mode==="phone" ? '<div class="statusbar'+(light?" light":"")+'"><span>9:41</span><span style="display:inline-flex;align-items:flex-end;gap:3px"><span style="display:inline-flex;align-items:flex-end;gap:1.5px"><i style="width:3px;height:4px;background:currentColor;border-radius:1px"></i><i style="width:3px;height:6px;background:currentColor;border-radius:1px"></i><i style="width:3px;height:8px;background:currentColor;border-radius:1px"></i><i style="width:3px;height:10px;background:currentColor;border-radius:1px"></i></span><svg width="15" height="11" viewBox="0 0 15 11" style="margin-left:3px"><path d="M1 4 Q7.5 -1.5 14 4" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/><path d="M3.5 6.5 Q7.5 3 11.5 6.5" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/><circle cx="7.5" cy="9.3" r="1.3" fill="currentColor"/></svg><span style="width:22px;height:11px;border:1.3px solid currentColor;border-radius:3px;display:inline-block;position:relative;margin-left:3px;opacity:.9"><i style="position:absolute;left:1.5px;top:1.5px;bottom:1.5px;width:15px;background:currentColor;border-radius:1.5px"></i></span></span></div>' : ''; }
   render(){
@@ -79,7 +80,8 @@ class App {
     else if(v==="social") html = this.vSocial();
     else if(v==="gift") html = this.vGift();
     else if(v==="style") html = this.vStyle();
-    this.views.innerHTML = '<div class="view active">'+html+'</div>';
+    const changed = this._lastView!==v; this._lastView = v;
+    this.views.innerHTML = '<div class="view active'+(changed?" enter":"")+'">'+html+'</div>';
     this.nav();
     this.after();
     if(window.onAppRender) window.onAppRender(this);

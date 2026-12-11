@@ -13,7 +13,7 @@ function show(which){
   $("#launcher").style.display = which==="launch"?"flex":"none";
   $("#phoneWrap").style.display = which==="phone"?"flex":"none";
   $("#deskWrap").style.display = which==="desk"?"flex":"none";
-  if(which==="phone" && !phoneApp){ phoneApp = new App($("#phoneScreen"), "phone"); APPS.push(phoneApp); }
+  if(which==="phone" && !phoneApp){ phoneApp = new App($("#phoneScreen"), "phone"); APPS.push(phoneApp); CCAudio.mountPill($("#phoneScreen")); }
   if(which==="desk"){ setupDesk(); }
   if(which!=="launch"){ if(phoneApp && which==="phone") phoneApp.render(); if(deskApp && which==="desk") deskApp.render(); }
   fit();
@@ -25,7 +25,7 @@ function deskBg(){
 function setupDesk(){
   $("#deskbg").innerHTML = deskBg();
   if(!deskApp){
-    deskApp = new App($("#deskMain"), "desktop"); APPS.push(deskApp);
+    deskApp = new App($("#deskMain"), "desktop"); APPS.push(deskApp); CCAudio.mountPill($(".dtab"), "inline");
     floatCat = new Cat($("#floatCatBody"), {coat:S.coat, acc:S.acc}); window.fcInstance = floatCat;
     floatCat.onSay = t => floatSay(t);
     floatCat.onPet = ()=>{ floatSay("呼噜～"); floatCat.hearts(); };
@@ -46,7 +46,7 @@ function setupFloatDrag(){
   window.addEventListener("pointerup", ()=>{ drag=false; });
   f.addEventListener("contextmenu", e=>{ e.preventDefault(); const d=$("#desktop").getBoundingClientRect(), sc=d.width/1440; menu.style.display="flex"; menu.style.left=((e.clientX-d.left)/sc)+"px"; menu.style.top=((e.clientY-d.top)/sc)+"px"; });
   menu.querySelectorAll("button").forEach(b=>b.onclick=()=>{ menu.style.display="none"; const a=b.dataset.a;
-    if(a==="feed"){ if(S.stage!=="idle"){ floatSay("现在还不能喂哦"); return; } if(S.cherries<=0){ floatSay("咖啡果用完了"); return;} if(!S.onboarded){ floatSay("先打开咖啡猫领养我吧"); return;}
+    if(a==="feed"){ if(S.stage!=="idle"){ CCAudio.sfx("error"); floatSay("现在还不能喂哦"); return; } if(S.cherries<=0){ CCAudio.sfx("error"); floatSay("咖啡果用完了"); return;} if(!S.onboarded){ CCAudio.sfx("error"); floatSay("先打开咖啡猫领养我吧"); return;}
       floatSay("好甜！"); floatCat.eat().then(()=>{ S.cherries--; S.feeds++; S.fedAmount=FEED_G; S.stage="digesting"; S.digestStart=Date.now(); logIt("在电脑桌面喂了 "+FEED_G+" g 咖啡果（演示量）"); save(); syncAll(); }); }
     if(a==="pet"){ floatCat.pet(2); floatCat.hearts(); }
     if(a==="open"){ $("#deskWin").style.display="flex"; }
@@ -86,7 +86,9 @@ function refreshIsland(){
   }
   t.textContent=txt; isl.classList.toggle("wide", !!txt);
 }
-window.onAppRender = function(){ refreshDeskChrome(); refreshIsland(); };
+window.onAppRender = function(app){ refreshDeskChrome(); refreshIsland();
+  if(app && app.root && app.root.offsetParent!==null) CCAudio.setMood(CCAudio.moodFor(app.view, S.night));   // 背景音乐随场景切换：白天 / 夜晚 / 工坊
+};
 window.onStateChange = function(){ refreshDeskChrome(); refreshIsland(); };
 
 $("#goPhone").onclick=()=>show("phone");
@@ -96,5 +98,6 @@ $("#pDesk").onclick=()=>show("desk");
 $("#pAdd").onclick=()=>{ S.ledger+=15; save(); syncAll(); };
 $("#resetBtn").onclick=()=>{ resetAll(); APPS.forEach(a=>{a.view="splash"; a.render();}); };
 new Cat($("#launchCat"), {coat:"classic"});
+CCAudio.mountPill($("#launcher"), "fixedtr");
 const h = location.hash.replace("#","");
 show(["phone","desk"].includes(h)?h:"launch");

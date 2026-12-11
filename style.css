@@ -164,3 +164,40 @@ input.inp, textarea{background:linear-gradient(180deg,#fffdfa,#fbf5ec) !importan
 .toast{bottom:164px}
 .toast{top:118px;bottom:auto;transform:translate(-50%,-14px)}
 .toast.show{transform:translate(-50%,0)}
+
+
+/* ================= 声音与动效（音乐/音效开关、飞行物、成就、粒子） ================= */
+.phone .topbar{padding-top:94px}
+.apill{position:absolute;top:50px;right:14px;z-index:58;display:flex;align-items:center;gap:2px;padding:3px;border-radius:999px;
+  background:linear-gradient(180deg,rgba(255,254,250,.9),rgba(255,247,236,.78));backdrop-filter:blur(14px) saturate(1.3);-webkit-backdrop-filter:blur(14px) saturate(1.3);
+  border:1px solid rgba(255,255,255,.9);box-shadow:0 6px 16px rgba(60,35,15,.14), inset 0 1px 0 #fff}
+.apill.fixedtr{position:fixed;top:22px;right:26px}
+.apill.inline{position:relative;top:auto;right:auto;margin-left:6px;box-shadow:0 2px 8px rgba(60,35,15,.12)}
+.ab{position:relative;width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#4a2f21;transition:transform .35s cubic-bezier(.34,1.56,.64,1),background .2s,color .2s}
+.ab:active{transform:scale(.82)}
+.ab.off{color:#b3a18f}
+.ab:not(.off){background:rgba(200,55,45,.09);color:#a7352a}
+.ab .slash{stroke-dasharray:26;stroke-dashoffset:26;transition:stroke-dashoffset .3s ease}
+.ab.off .slash{stroke-dashoffset:0}
+.apill.locked .ab-music:not(.off) svg{animation:notebob 1.4s ease-in-out infinite}
+@keyframes notebob{0%,100%{transform:translateY(0) rotate(0)}50%{transform:translateY(-2px) rotate(-8deg)}}
+.ahint{position:absolute;top:50%;right:calc(100% + 10px);white-space:nowrap;font-size:11px;padding:6px 11px;border-radius:12px;background:rgba(46,32,24,.88);color:#fff5e8;
+  opacity:0;transform:translate(8px,-50%) scale(.92);transform-origin:right center;transition:all .3s cubic-bezier(.34,1.56,.64,1);pointer-events:none}
+.ahint.show{opacity:1;transform:translate(0,-50%)}
+.ahint:before{content:"";position:absolute;top:50%;right:-4px;width:8px;height:8px;margin-top:-4px;background:inherit;transform:rotate(45deg);border-radius:2px}
+.fly{position:absolute;left:0;top:0;z-index:90;pointer-events:none;will-change:transform,opacity;filter:drop-shadow(0 4px 5px rgba(60,25,10,.25))}
+.floattxt{position:absolute;left:0;top:0;z-index:91;pointer-events:none;font-weight:800;font-size:17px;color:#c8372d;text-shadow:0 1px 0 #fff,0 2px 8px rgba(255,255,255,.8)}
+.pt{position:absolute;border-radius:50%;pointer-events:none;z-index:6}
+.tint{position:absolute;inset:0;z-index:70;pointer-events:none;opacity:0}
+.achv{position:absolute;left:50%;top:100px;z-index:95;display:flex;align-items:center;gap:12px;min-width:250px;max-width:92%;white-space:nowrap;padding:11px 18px 11px 12px;border-radius:20px;pointer-events:none;
+  background:linear-gradient(180deg,#fffdf8,#fbf0dc);border:1px solid rgba(255,255,255,.95);box-shadow:0 14px 34px rgba(80,45,15,.28),0 0 0 2px rgba(240,190,90,.45),inset 0 1px 0 #fff;transform:translate(-50%,-140%)}
+.achv .ai{width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:22px;background:radial-gradient(circle at 35% 30%,#ffe9a8,#f0b94c);box-shadow:inset 0 -3px 5px rgba(160,90,10,.25)}
+.achv b{display:block;font-size:14px;color:#3b2a20}
+.achv span{display:block;font-size:12px;color:#8c7563;margin-top:2px}
+.view.enter{animation:viewin .42s cubic-bezier(.2,.8,.2,1)}
+@keyframes viewin{from{opacity:0;transform:translateY(14px) scale(.985)}to{opacity:1;transform:none}}
+.navi.pop svg{animation:navpop .55s cubic-bezier(.34,1.56,.64,1)}
+@keyframes navpop{0%{transform:scale(.7) translateY(3px)}55%{transform:scale(1.28) translateY(-3px)}100%{transform:scale(1) translateY(0)}}
+.btn,.iconbtn,.chip,.navi{transition:transform .32s cubic-bezier(.34,1.56,.64,1),box-shadow .25s,background .25s,color .25s}
+.btn:active,.chip:active{transform:scale(.95)}
+.launch-card:active{transform:scale(.97)}

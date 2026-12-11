@@ -188,6 +188,7 @@ function cherrySVG(w){
 
 const lerp=(a,b,t)=>a+(b-a)*t;
 function wait(ms){ return new Promise(r=>setTimeout(r,ms)); }
+document.addEventListener("pointerdown", ()=>{ Cat.act = performance.now(); }, true);
 class Cat {
   constructor(el, opts){
     this.el = el; this.opts = opts||{};
@@ -197,7 +198,9 @@ class Cat {
       lidL:q(".lidL"), lidR:q(".lidR"), eyeL:q(".eyeL"), eyeR:q(".eyeR"), pupilL:q(".eyeL .pupil"), pupilR:q(".eyeR .pupil"),
       happyL:q(".happyL"), happyR:q(".happyR"), mouth:q(".mouth"), mouthOpen:q(".mouthOpen"), armL:q(".armL"), armR:q(".armR"),
       blushL:q(".blushL"), blushR:q(".blushR"), fx:q(".fx"), shadow:q(".shadow")};
-    this.s = {sx:1, sy:1, rot:0, y:0, hx:0, hy:0, hrot:0, tail:0, ear:0, lid:0, happy:0, px:0, py:0, mouth:0, armL:0, armR:0, blush:0};
+    this.s = {sx:1, sy:1, rot:0, y:0, hx:0, hy:0, hrot:0, tail:0, ear:0, lid:0, happy:0, px:0, py:0, mouth:0, armL:0, armR:0, blush:0, hs:0};
+    this.v = {sx:0, sy:0, rot:0, y:0, hx:0, hy:0, hrot:0, armL:0, armR:0, hs:0};   // 弹簧速度（弹性缓动）
+    this.lastAct = performance.now(); this.purring = false; this.nextZ = 0; this.nextNote = 0;
     this.t = Object.assign({}, this.s);
     this.busy = false; this.sleep = false; this.look = {x:0,y:0};
     this.nextBlink = performance.now()+1200+Math.random()*2500;
@@ -229,58 +232,87 @@ class Cat {
     });
   }
   pet(dx){
+    const now = performance.now(); this.lastAct = now;
     if(this.sleep) this.wake();
+    if(!this.petting){ this.petStart = now; this.petAcc = 0; }
     this.petting = true;
-    this.t.happy=1; this.t.lid=0; this.t.blush=.8; this.t.hrot = Math.max(-10,Math.min(10, dx*1.2 + this.t.hrot*.5)); this.t.sy=.97; this.t.sx=1.02;
+    // 眯眼 + 蹭手：头顶向手、耳朵向后抿、身体微微压低
+    this.t.happy=1; this.t.lid=0; this.t.blush=.8; this.t.hrot = Math.max(-12,Math.min(12, dx*1.4 + this.t.hrot*.5)); this.t.sy=.97; this.t.sx=1.025;
+    this.t.hy=-2.5; this.t.ear=-.55; this.t.hs=.015;
     this.t.tail = 14;
     clearTimeout(this.petT); this.petT=setTimeout(()=>this.endPet(), 500);
-    if(this.onPet && !this.petSaid){ this.petSaid=true; this.onPet(); setTimeout(()=>this.petSaid=false, 4000); }
+    // 抚摸声：每滑动一段距离一声"沙"
+    this.petAcc = (this.petAcc||0) + Math.abs(dx);
+    if(this.petAcc>36){ this.petAcc=0; CCAudio.sfx("rub", Math.min(1.5, .7+Math.abs(dx)/28)); }
+    // 摸了一小会儿开始呼噜
+    if(!this.purring && now-this.petStart>650) this.startPurr();
+    if(this.purring) this.purrUntil = now+1500;
+    if(this.onPet && !this.petSaid){ this.petSaid=true; this.onPet(); CCAudio.sfx("heart"); setTimeout(()=>this.petSaid=false, 4000); }
   }
-  endPet(){ if(!this.petting) return; this.petting=false; this.t.happy=0; this.t.blush=0; this.t.hrot=0; this.t.sy=1; this.t.sx=1; this.t.tail=0; }
-  wake(){ this.sleep=false; this.t.lid=0; }
+  endPet(){ if(!this.petting) return; this.petting=false; this.t.happy=0; this.t.blush=0; this.t.hrot=0; this.t.sy=1; this.t.sx=1; this.t.tail=0; this.t.hy=0; this.t.ear=0; this.t.hs=0; if(this.purring) this.purrUntil = performance.now()+1300; }
+  startPurr(){ if(this.purring) return; this.purring=true; this.purrUntil=performance.now()+1500; this.nextNote=performance.now()+250; CCAudio.purr(true); }
+  stopPurr(){ if(!this.purring) return; this.purring=false; CCAudio.purr(false); }
+  wake(){ if(this.sleep){ CCAudio.sfx("wake"); } this.sleep=false; this.t.lid=0; this.t.hy=0; this.t.hrot=0; this.t.sy=1; this.lastAct=performance.now(); }
   tap(){
+    this.lastAct = performance.now();
     if(this.sleep){ this.wake(); this.stretch(); return; }
     if(this.busy) return;
-    this.t.ear=1; this.t.hy=-3; setTimeout(()=>{this.t.ear=0; this.t.hy=0; this.blink();},260);
+    this.t.ear=1; this.t.hy=-3; this.t.sy=1.045; this.t.sx=.975; setTimeout(()=>{this.t.ear=0; this.t.hy=0; this.t.sy=1; this.t.sx=1; this.blink();},260);
+    CCAudio.sfx("mew", Math.random()<.35?"chirp":"soft");
     if(this.onTap) this.onTap();
   }
   annoyed(){
     this.say("别戳啦，我会害羞的…");
+    CCAudio.sfx("hmph");
     this.t.hrot=-8; this.t.lid=.45; this.t.hx=-4;
     setTimeout(()=>{this.t.hrot=6; this.t.hx=4;},220);
     setTimeout(()=>{this.t.hrot=0; this.t.hx=0; this.t.lid=0;},700);
+  }
+  // 打哈欠 → 犯困睡着（一段时间没人理它）
+  async fallAsleep(){
+    if(this.busy||this.sleep) return; this.busy=true;
+    CCAudio.sfx("yawn");
+    this.t.hy=-6; this.t.mouth=1; this.t.armL=-34; this.t.armR=34; this.t.sy=1.05; this.t.sx=.97; this.t.lid=.5; await wait(1300);
+    this.t.mouth=0; this.t.armL=0; this.t.armR=0; this.t.sy=1; this.t.sx=1; this.t.hy=4; this.t.hrot=-5;
+    this.sleep=true; this.busy=false; this.nextZ=performance.now()+600; CCAudio.sfx("sleep");
   }
   blink(){ this.blinking=true; setTimeout(()=>{this.blinking=false; if(Math.random()<.25){ setTimeout(()=>this.blink(),160);} },130); }
   say(txt){ if(this.onSay) this.onSay(txt); }
   stretch(){ this.t.sy=1.08; this.t.sx=.95; this.t.armL=-40; this.t.armR=40; setTimeout(()=>{this.t.sy=1;this.t.sx=1;this.t.armL=0;this.t.armR=0;},700); }
   async eat(){
-    this.busy=true; this.wake();
-    this.t.ear=1; this.t.sx=.96; this.t.sy=1.03; this.t.hy=2; await wait(220);
-    this.t.sx=1.02; this.t.sy=.98; this.t.hy=-4; await wait(260);
-    this.t.mouth=1; await wait(180);
-    for(let i=0;i<5;i++){ this.t.mouth = i%2; this.t.sy = i%2? .985 : 1.005; this.t.sx = i%2? 1.012 : .995; await wait(150);}
-    this.t.mouth=0; this.t.sy=1.03; await wait(220);
-    this.t.sy=1; this.t.sx=1; this.t.hy=0; this.t.happy=1; this.t.blush=.7; this.t.ear=0; await wait(1200);
+    this.busy=true; this.wake(); this.lastAct=performance.now();
+    this.t.ear=1; this.t.sx=.96; this.t.sy=1.03; this.t.hy=2; this.t.mouth=1; CCAudio.sfx("drop"); await wait(200);   // 张嘴接住
+    this.t.sx=1.02; this.t.sy=.98; this.t.hy=-4; await wait(180);
+    for(let i=0;i<6;i++){                                     // 咀嚼：嘴一开一合 + 头点动 + 腮帮鼓起 + 碎屑
+      const open = i%2===0; this.t.mouth = open?0:1; this.t.hy = open?-2.5:1.5; this.t.hs = open?.022:-.006;
+      this.t.sy = open? 1.006 : .985; this.t.sx = open? .996 : 1.012; this.t.hrot = open? 1.6 : -1.6;
+      CCAudio.sfx("chew", i); if(!open) this.crumbs(2);
+      await wait(150);
+    }
+    this.t.mouth=0; this.t.hs=0; this.t.hrot=0; this.t.sy=1.04; this.t.hy=-5; CCAudio.sfx("swallow"); await wait(260);   // 咕嘟咽下去
+    this.t.sy=1; this.t.sx=1; this.t.hy=0; this.t.happy=1; this.t.blush=.7; this.t.ear=0;
+    CCAudio.sfx("mew","happy"); this.sparkles(4); this.hearts(); await wait(1200);
     this.t.happy=0; this.t.blush=0; this.busy=false;
   }
   async poop(){
     this.busy=true; this.wake();
     this.t.hrot=-12; this.t.hx=-6; await wait(380);
     this.t.sx=.95; this.t.sy=1.05; this.t.y=-6; await wait(200);
-    this.t.rot=8; this.t.sy=.9; this.t.sx=1.08; this.t.y=4; await wait(900);
-    this.t.rot=0; this.t.sy=1.04; this.t.sx=.98; this.t.y=-3; await wait(260);
+    this.t.rot=8; this.t.sy=.9; this.t.sx=1.08; this.t.y=4; CCAudio.sfx("gurgle"); await wait(900);
+    this.t.rot=0; this.t.sy=1.04; this.t.sx=.98; this.t.y=-3; CCAudio.sfx("poop"); this.puff(); await wait(260);
     this.t.sy=1; this.t.sx=1; this.t.y=0; this.t.hrot=10; this.t.hx=4; this.t.happy=1; await wait(900);
     this.t.hrot=0; this.t.hx=0; this.t.happy=0; this.busy=false;
   }
   async celebrate(){
     this.busy=true;
+    CCAudio.sfx("mew","happy");
     for(let i=0;i<2;i++){
-      this.t.sy=.9; this.t.sx=1.08; await wait(160);
-      this.t.sy=1.08; this.t.sx=.94; this.t.y=-34; this.t.happy=1; this.t.armL=-60; this.t.armR=60; await wait(300);
-      this.t.y=0; this.t.sy=.92; this.t.sx=1.06; await wait(160);
-      this.t.sy=1; this.t.sx=1; await wait(140);
+      this.t.sy=.88; this.t.sx=1.1; await wait(150);                                   // 蓄力下蹲
+      CCAudio.sfx("jump"); this.t.sy=1.1; this.t.sx=.93; this.t.y=-38; this.t.happy=1; this.t.armL=-60; this.t.armR=60; this.sparkles(3); await wait(290);   // 起跳拉伸
+      this.t.y=0; this.t.sy=.9; this.t.sx=1.08; await wait(150); CCAudio.sfx("thud"); // 落地压扁
+      this.t.sy=1; this.t.sx=1; await wait(130);
     }
-    this.t.armL=0; this.t.armR=0; this.hearts(); await wait(800); this.t.happy=0; this.busy=false;
+    this.t.armL=0; this.t.armR=0; this.hearts(); this.notes(3); await wait(800); this.t.happy=0; this.busy=false;
   }
   async sniff(){ this.t.hy=3; this.t.hrot=6; await wait(300); this.t.hy=0; this.t.hrot=-4; await wait(300); this.t.hrot=0; }
   hearts(){
@@ -292,11 +324,46 @@ class Cat {
       h.animate([{transform:"translate("+x+"px,120px) scale(.4)",opacity:0},{transform:"translate("+(x+(Math.random()*30-15))+"px,80px) scale(1)",opacity:1,offset:.3},{transform:"translate("+(x+(Math.random()*40-20))+"px,20px) scale(.8)",opacity:0}],{duration:1600+Math.random()*500,easing:"cubic-bezier(.2,.8,.2,1)"}).onfinish=()=>h.remove();
     }
   }
+  // ---- 粒子：爱心 / 星光 / 音符 / 碎屑 / 烟尘 / Z ----
+  _fx(el, kf, dur, ease){ this.p.fx.appendChild(el); el.animate(kf,{duration:dur,easing:ease||"cubic-bezier(.2,.8,.2,1)"}).onfinish=()=>el.remove(); }
+  _mk(tag, attrs){ const e=document.createElementNS("http://www.w3.org/2000/svg",tag); for(const k in attrs) e.setAttribute(k,attrs[k]); return e; }
+  sparkles(n){
+    for(let i=0;i<n;i++){
+      const s=this._mk("path",{d:"M0 -8 Q1.2 -1.2 8 0 Q1.2 1.2 0 8 Q-1.2 1.2 -8 0 Q-1.2 -1.2 0 -8Z", fill: i%2? "#ffd36b":"#fff3c4"});
+      const x=70+Math.random()*120, y=60+Math.random()*90, dx=(Math.random()-.5)*50;
+      this._fx(s,[{transform:"translate("+x+"px,"+y+"px) scale(0) rotate(0deg)",opacity:0},{transform:"translate("+(x+dx*.5)+"px,"+(y-14)+"px) scale(1.1) rotate(60deg)",opacity:1,offset:.35},{transform:"translate("+(x+dx)+"px,"+(y-34)+"px) scale(0) rotate(140deg)",opacity:0}], 900+Math.random()*400);
+    }
+  }
+  notes(n){
+    for(let i=0;i<n;i++){
+      const t=this._mk("text",{"font-size":"22","font-weight":"700",fill:i%2?"#8a5a36":"#c8372d","text-anchor":"middle"}); t.textContent=i%2?"♪":"♫";
+      const x=90+Math.random()*90;
+      this._fx(t,[{transform:"translate("+x+"px,110px) scale(.4) rotate(-10deg)",opacity:0},{transform:"translate("+(x+14)+"px,70px) scale(1) rotate(8deg)",opacity:1,offset:.3},{transform:"translate("+(x-8)+"px,10px) scale(.9) rotate(-8deg)",opacity:0}], 1500+Math.random()*500, "ease-out");
+    }
+  }
+  crumbs(n){
+    for(let i=0;i<n;i++){
+      const c=this._mk("circle",{r:(1.6+Math.random()*1.6).toFixed(1), fill: Math.random()<.5? "#c8372d":"#9a5a36"});
+      const dir=Math.random()<.5?-1:1, x=130+dir*8, y=162, vx=dir*(14+Math.random()*22);
+      this._fx(c,[{transform:"translate("+x+"px,"+y+"px)",opacity:1},{transform:"translate("+(x+vx*.6)+"px,"+(y-8)+"px)",opacity:1,offset:.35},{transform:"translate("+(x+vx)+"px,"+(y+34)+"px)",opacity:0}], 620+Math.random()*200, "ease-in");
+    }
+  }
+  puff(){
+    for(let i=0;i<4;i++){
+      const c=this._mk("circle",{r:"9",fill:"rgba(255,255,255,.75)"}); const x=176+(Math.random()-.5)*30, y=268+(Math.random()-.5)*10;
+      this._fx(c,[{transform:"translate("+x+"px,"+y+"px) scale(.3)",opacity:.9},{transform:"translate("+(x+(Math.random()-.3)*26)+"px,"+(y-18)+"px) scale(1.7)",opacity:0}], 700+Math.random()*200);
+    }
+  }
+  zzz(){
+    const t=this._mk("text",{"font-size":"26","font-weight":"700",fill:"#5b7ca8","text-anchor":"middle","font-family":"serif"}); t.textContent=Math.random()<.5?"Z":"z";
+    this._fx(t,[{transform:"translate(176px,72px) scale(.4)",opacity:0},{transform:"translate(186px,50px) scale(1)",opacity:1,offset:.22},{transform:"translate(196px,24px) scale(1.1)",opacity:.95,offset:.65},{transform:"translate(210px,-6px) scale(1.25)",opacity:0}], 2800, "ease-out");
+  }
   raf(now){
-    if(!this.el.isConnected){ return; }
+    if(!this.el.isConnected){ if(this.purring) this.stopPurr(); return; }
+    const dt = Math.min(.034, Math.max(.001,(now-(this.lastT||now))/1000)); this.lastT = now;
     const s=this.s, t=this.t;
-    const br = Math.sin(now/(this.sleep? 900: 620));
-    const breathAmp = this.sleep? .012 : .02;
+    const br = Math.sin(now/(this.sleep? 900: (this.purring? 760:620)));
+    const breathAmp = (this.sleep? .012 : .02) * (1 + (this.purrK||0)*1.5);
     if(now>this.nextBlink && !this.sleep){ this.blink(); this.nextBlink = now + 2200 + Math.random()*3800; }
     if(now>this.nextIdle && !this.busy && !this.petting){
       const r=Math.random();
@@ -308,25 +375,34 @@ class Cat {
     const k=.14, kh=.10;
     const targetLid = this.sleep? .92 : (this.blinking? 1 : t.lid);
     s.lid = lerp(s.lid, targetLid, .35);
-    s.sx = lerp(s.sx, t.sx, k); s.sy = lerp(s.sy, t.sy, k);
-    s.rot = lerp(s.rot, t.rot, k); s.y = lerp(s.y, t.y, .12);
-    s.hx = lerp(s.hx, t.hx + this.look.x*3, kh); s.hy = lerp(s.hy, t.hy + this.look.y*2, kh);
-    s.hrot = lerp(s.hrot, t.hrot + this.look.x*4, kh);
+    // 弹簧（欠阻尼）：蹲下/起跳/落地有回弹，比线性插值更有"Q弹"感
+    const sp=(key,target,K,Cc)=>{ const v=this.v; v[key] += (K*(target-s[key]) - Cc*v[key])*dt; s[key] += v[key]*dt; };
+    sp("sx",t.sx,190,12); sp("sy",t.sy,190,12); sp("rot",t.rot,150,14); sp("y",t.y,170,13);
+    sp("hx",t.hx + this.look.x*3,200,16); sp("hy",t.hy + this.look.y*2,200,16); sp("hrot",t.hrot + this.look.x*4,170,14);
+    sp("hs",t.hs||0,260,16);
+    // 呼噜：身体起伏幅度变大 + 微颤
+    this.purrK = lerp(this.purrK||0, this.purring?1:0, .08); const pk=this.purrK;
+    if(this.purring && now>this.purrUntil && !this.petting) this.stopPurr();
+    if(this.purring && now>this.nextNote){ this.nextNote = now+1000+Math.random()*500; if(Math.random()<.6) this.notes(1); else this.hearts(); }
+    // 自动犯困：一段时间没人理它
+    if(this.opts.autoSleep && !this.sleep && !this.busy && !this.petting && !this.purring && now-Math.max(this.lastAct, Cat.act||0) > (window.__CC_SLEEP_MS||40000)){ this.fallAsleep(); }
+    if(this.sleep && now>this.nextZ){ this.nextZ = now+2500; this.zzz(); }
     const tailWave = Math.sin(now/700)*6 + Math.sin(now/1700)*3;
     s.tail = lerp(s.tail, t.tail + tailWave - s.rot*1.5, .08);
     s.ear = lerp(s.ear, t.ear, .2);
     s.happy = lerp(s.happy, t.happy, .15);
     s.px = lerp(s.px, this.look.x*2.5, .12); s.py = lerp(s.py, this.look.y*2, .12);
     s.mouth = lerp(s.mouth, t.mouth, .3);
-    s.armL = lerp(s.armL, t.armL, .15); s.armR = lerp(s.armR, t.armR, .15);
+    sp("armL",t.armL,220,15); sp("armR",t.armR,220,15);
     s.blush = lerp(s.blush, t.blush, .1);
     const p=this.p;
     p.all.style.transform = "translateY("+s.y+"px) rotate("+s.rot+"deg)";
     p.all.style.transformOrigin = "130px 280px"; p.all.style.transformBox="view-box";
-    const bsx = s.sx*(1-br*breathAmp*.6), bsy = s.sy*(1+br*breathAmp)*(this.digesting?1.015:1);
+    const shiver = Math.sin(now/42)*.0035*pk;
+    const bsx = s.sx*(1-br*breathAmp*.6+shiver), bsy = s.sy*(1+br*breathAmp+shiver*.6)*(this.digesting?1.015:1);
     p.body.style.transform = "scale("+bsx+","+bsy+")"; p.body.style.transformOrigin="130px 278px"; p.body.style.transformBox="view-box";
     this.hLag = lerp(this.hLag||0, br, .08);
-    p.head.style.transform = "translate("+s.hx+"px, "+(s.hy - this.hLag*1.6)+"px) rotate("+s.hrot+"deg)";
+    p.head.style.transform = "translate("+(s.hx+Math.sin(now/40)*.3*pk)+"px, "+(s.hy - this.hLag*1.6)+"px) rotate("+s.hrot+"deg) scale("+(1+s.hs)+","+(1-s.hs*.8)+")";
     p.head.style.transformOrigin="130px 170px"; p.head.style.transformBox="view-box";
     p.tail.style.transform = "rotate("+s.tail+"deg)"; p.tail.style.transformOrigin="175px 225px"; p.tail.style.transformBox="view-box";
     p.earL.style.transform = "rotate("+(-s.ear*14 + Math.sin(now/900)*1.5)+"deg)"; p.earL.style.transformOrigin="92px 86px"; p.earL.style.transformBox="view-box";
