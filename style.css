@@ -481,7 +481,7 @@ input.inp, textarea{background:linear-gradient(180deg,#fffdfa,#fbf5ec) !importan
 .bubble{max-width:230px;line-height:1.45;text-align:left}
 .bubble.flip{border-radius:16px 16px 4px 16px}
 /* 新手提示：托盘上方一行，不折行 */
-.hint.hint-tray{left:50%;bottom:172px;transform:translateX(-50%);flex-direction:row;gap:6px;white-space:nowrap;background:rgba(46,32,24,.62);padding:6px 14px;border-radius:999px;font-size:12.5px;backdrop-filter:blur(6px)}
+.hint.hint-tray{left:50%;bottom:186px;transform:translateX(-50%);flex-direction:row;gap:6px;white-space:nowrap;background:rgba(46,32,24,.62);padding:6px 14px;border-radius:999px;font-size:12.5px;backdrop-filter:blur(6px)}
 @keyframes hintbob2{0%,100%{margin-bottom:0}50%{margin-bottom:5px}}
 .hint.hint-tray{animation:hintbob2 1.6s ease-in-out infinite}
 .tray{flex-wrap:nowrap}
@@ -630,3 +630,10 @@ input.inp, textarea{background:linear-gradient(180deg,#fffdfa,#fbf5ec) !importan
 .netsel button{font-size:12px;padding:5px 10px;border-radius:999px;background:#f5ead9;color:#7a5638}
 .netsel button.on{background:#4a2f21;color:#fff}
 
+
+.kt-stage{overflow:visible}
+
+.toastq.home{bottom:236px}
+.seg button{white-space:nowrap}
+.seg{flex-wrap:nowrap}
+.kv .seg{transform-origin:left}

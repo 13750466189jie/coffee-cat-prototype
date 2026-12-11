@@ -24,7 +24,7 @@ window.__KOPI_FAIL = (NET==="offline"||NET==="error");
 App.prototype.toast = function(t){
   var box = this.root.querySelector(":scope > .toastq");
   if(!box){ box = document.createElement("div"); box.className = "toastq"+(this.mode==="desktop"?" desk":""); box.setAttribute("aria-live","polite"); this.root.appendChild(box); }
-  box.classList.toggle("hi", !!this.views.querySelector(".orderAction") || !!this.root.querySelector(".gal-modal.show"));
+  box.classList.toggle("home", this.view==="home"); box.classList.toggle("hi", !!this.views.querySelector(".orderAction") || !!this.root.querySelector(".gal-modal.show"));
   var live = [].slice.call(box.children).filter(function(x){ return !x.classList.contains("out"); });
   function out(e){ clearTimeout(e._t); e.classList.add("out"); e.classList.remove("show"); setTimeout(function(){ e.remove(); }, 360); }
   var dup = live.find(function(x){ return x.textContent===t; });
@@ -212,7 +212,7 @@ var CatTurn = window.CatTurn = {
     requestAnimationFrame(function(){ m.classList.add("show"); });
     CCAudio.sfx("whoosh");
     var cv = m.querySelector(".kt-cv"), ctx = cv.getContext("2d"), stage = m.querySelector(".kt-stage"), degEl = m.querySelector(".kt-deg"), ptr = m.querySelector(".kt-ptr");
-    function size(){ var w = Math.min(stage.clientWidth, 520), dpr = Math.min(2, window.devicePixelRatio||1); cv.style.width = w+"px"; cv.style.height = (w*400/520)+"px"; cv.width = Math.round(w*dpr); cv.height = Math.round(w*400/520*dpr); draw(); }
+    function size(){ var w = Math.min(stage.clientWidth*1.25, 640), dpr = Math.min(2, window.devicePixelRatio||1); cv.style.width = w+"px"; cv.style.height = (w*400/520)+"px"; cv.width = Math.round(w*dpr); cv.height = Math.round(w*400/520*dpr); draw(); }
     function norm(a){ return ((a%360)+360)%360; }
     function draw(){ if(!img) return; KOPI.drawAngle(ctx, img, ang, cv.width, cv.height); var n = Math.round(norm(ang)); degEl.textContent = (n===360?0:n)+"°";
       var idx = Math.round(norm(ang)/15)%24; m.querySelectorAll(".kt-dial circle[data-i]").forEach(function(c){ c.classList.toggle("on", +c.dataset.i===idx); });
