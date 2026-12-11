@@ -66,9 +66,9 @@ function refreshDeskChrome(){
   side.querySelectorAll(".sitem").forEach(b=>b.onclick=()=>deskApp.go(b.dataset.v));
   const sc=$("#sideCat"); if(sc) sc.innerHTML = catSVG({coat:S.coat, acc:S.acc});
   // 小组件
-  const pct=Math.min(1,S.ledger/TH);
+  const pct=Math.min(1,S.ledger/tgt());
   $("#deskWidget").innerHTML = '<div class="row"><b style="font-size:14px">咖啡猫'+(S.onboarded?" · "+esc(S.name):"")+'</b><span class="muted" style="font-size:11px">小组件</span></div>'
-    + '<div style="display:flex;gap:10px;align-items:center;margin-top:8px"><div style="width:70px;height:80px">'+catSVG({coat:S.coat, acc:S.acc})+'</div><div style="flex:1"><div style="font-size:12px;color:#6b5646">'+(S.onboarded?deskApp.stateText():"点我开始")+'</div><div class="serif" style="font-size:22px;font-weight:700">'+fmt(S.ledger)+' g</div><div style="height:6px;background:#eadfce;border-radius:4px;overflow:hidden"><div style="height:100%;width:'+(pct*100)+'%;background:linear-gradient(90deg,#c98a4b,#c8372d)"></div></div><div class="muted" style="font-size:11px;margin-top:3px">门槛 '+TH+' g（演示）</div></div></div>';
+    + '<div style="display:flex;gap:10px;align-items:center;margin-top:8px"><div style="width:70px;height:80px">'+catSVG({coat:S.coat, acc:S.acc})+'</div><div style="flex:1"><div style="font-size:12px;color:#6b5646">'+(S.onboarded?deskApp.stateText():"点我开始")+'</div><div class="serif" style="font-size:22px;font-weight:700">'+fmt(S.ledger)+' g</div><div style="height:6px;background:#eadfce;border-radius:4px;overflow:hidden"><div style="height:100%;width:'+(pct*100)+'%;background:linear-gradient(90deg,#c98a4b,#c8372d)"></div></div><div class="muted" style="font-size:11px;margin-top:3px">门槛 '+tgt()+' g（演示）</div></div></div>';
   // 悬浮猫外观同步
   if(floatCat && (floatCat.opts.coat!==S.coat || floatCat.opts.acc!==S.acc)){ const el=$("#floatCatBody"); floatCat = new Cat(el, {coat:S.coat, acc:S.acc}); window.fcInstance=floatCat; floatCat.onSay=t=>floatSay(t); floatCat.onPet=()=>{floatSay("呼噜～"); floatCat.hearts();}; }
   if(floatCat) floatCat.digesting = S.stage==="digesting";
@@ -82,7 +82,7 @@ function refreshIsland(){
   if(S.onboarded){
     if(S.stage==="digesting") txt="消化中…";
     else if(S.stage==="ready") txt="有新产出";
-    else { const o=S.orders[S.orders.length-1]; if(o && o.status!=="done") txt="物流："+LOGI[o.step]; else if(S.ledger>=TH) txt="可寄送"; }
+    else { const o=(S.buys||[]).slice(-1)[0]; if(o && o.shipReq && o.pool==="formed" && o.status!=="done" && !o.after) txt="物流："+SHOPX.STAGES[o.step][0]; else if(S.ledger>=tgt()) txt="可寄送"; }
   }
   t.textContent=txt; isl.classList.toggle("wide", !!txt);
 }

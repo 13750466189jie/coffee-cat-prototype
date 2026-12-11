@@ -2,7 +2,10 @@ let BEANSEQ = 0;
 
 // ---------- 状态 ----------
 const KEY = "coffeecat_proto_v1";
-const TH = 50;            // 寄送门槛：演示值 50g 熟豆（方案中门槛待定）
+const TH = 100;           // 寄送门槛：一袋 100 g（对应 100 g 档；250 g 档与合养分摊档按订单克数）
+const GOLD_BATCH = 25;    // 每次最多喂 25 颗金果（后台可配）
+function tgtOrder(){ return (S.buys||[]).find(o=>o.mode==="fruit" && !o.shipReq && o.pool!=="refunded" && !o.after); }
+function tgt(){ const o = tgtOrder(); return o ? o.grams : TH; }
 const FEED_G = 25;        // 演示：每次喂食按 25g 鲜果计
 const YIELD = 0.145;      // 演示：鲜果→熟豆 约 14.5%（调研估算区间 12–16%，待实测）
 const STEPS = [
@@ -17,8 +20,8 @@ const STEPS = [
 const LOGI = ["备货","印尼加工 / 烘焙","包装贴标","出口发出","国际运输","进口清关","国内配送","已签收"];
 function fresh(){
   return {onboarded:false, coat:"classic", acc:"none", nest:"tree", name:"Kopi",
-    cherries:12, fedG:0, stage:"idle", fedAmount:0, batchNo:1,
-    batches:[], ledger:40, bg:"origin", owned:{nest:[],bg:[],coat:[],acc:[]}, orders:[], coMembers:[], gifts:[], feeds:0, night:false, log:[]};
+    cherries:12, gold:0, vledger:0, buys:[], notices:[], fedG:0, stage:"idle", fedAmount:0, batchNo:1,
+    batches:[], ledger:0, bg:"origin", owned:{nest:[],bg:[],coat:[],acc:[]}, orders:[], coMembers:[], gifts:[], feeds:0, night:false, log:[]};
 }
 let S = load();
 function load(){ try{ const v = JSON.parse(localStorage.getItem(KEY)); if(v && v.ledger!==undefined) return Object.assign(fresh(), v);}catch(e){} return fresh(); }
@@ -60,7 +63,7 @@ class App {
     const show = S.onboarded && !["splash","pick","name","unbox"].includes(this.view);
     this.navEl.style.display = show ? "flex" : "none";
     const cur = this.view;
-    this.navEl.innerHTML = NAVS.map(n=>'<button class="navi '+(cur===n[0] || (n[0]==="trace"&&cur==="order") || (n[0]==="ledger"&&cur==="ship") || (n[0]==="shop"&&(cur==="checkout"||cur==="buy")) ?"on":"")+'" data-v="'+n[0]+'">'+n[2]+'<span>'+n[1]+'</span></button>').join("");
+    this.navEl.innerHTML = NAVS.map(n=>'<button class="navi '+(cur===n[0] || (n[0]==="trace"&&cur==="order") || (n[0]==="ledger"&&cur==="ship") || (n[0]==="shop"&&(cur==="checkout"||cur==="buy"||cur==="orders"||cur==="admin")) ?"on":"")+'" data-v="'+n[0]+'">'+n[2]+'<span>'+n[1]+'</span></button>').join("");
     this.navEl.querySelectorAll(".navi").forEach(b=>b.onclick=()=>this.go(b.dataset.v));
     if(this._navCur!==cur){ this._navCur=cur; const on=this.navEl.querySelector(".navi.on"); if(on) on.classList.add("pop"); }   // 切换标签时图标弹一下
   }
@@ -85,6 +88,8 @@ class App {
     else if(v==="checkout") html = this.vCheckout();
     else if(v==="buy") html = this.vBuy();
     else if(v==="unbox") html = this.vUnbox();
+    else if(v==="orders") html = this.vOrders();
+    else if(v==="admin") html = this.vAdmin();
     const changed = this._lastView!==v; this._lastView = v;
     this.views.innerHTML = '<div class="view active'+(changed?" enter":"")+'">'+html+'</div>';
     this.nav();
@@ -146,7 +151,7 @@ class App {
     return "想吃咖啡果";
   }
   vHome(){
-    const pct = S.ledger/TH;
+    const pct = S.ledger/tgt();
     let extra = "";
     if(S.stage==="digesting"){
       extra = '<div id="digBar" style="position:absolute;left:50%;top:'+(this.mode==="phone"?150:60)+'px;transform:translateX(-50%);z-index:12;background:rgba(255,253,248,.85);backdrop-filter:blur(8px);padding:10px 16px;border-radius:18px;box-shadow:0 6px 18px rgba(60,35,15,.12);width:220px"><div class="row" style="font-size:12px"><span>消化发酵中</span><span id="digPct">0%</span></div><div style="height:6px;background:#eadfce;border-radius:4px;margin-top:6px;overflow:hidden"><div id="digFill" style="height:100%;width:0;background:linear-gradient(90deg,#c98a4b,#c8372d);transition:width .3s"></div></div><div class="muted" style="margin-top:4px">演示加速 · 真实约 1–1.5 天</div></div>';
@@ -163,10 +168,11 @@ class App {
     + '<div id="homeCat" style="position:absolute;left:50%;bottom:24%;transform:translateX(-50%);width:'+(this.mode==="phone"?230:250)+'px;height:'+(this.mode==="phone"?265:290)+'px;z-index:8"></div>'
     + (S.onboarded && S.feeds===0 ? '<div class="hint" style="left:50%;bottom:24%;transform:translateX(-50%)"><span style="font-size:26px">👆</span><span>把咖啡果拖给它，或点一下</span></div>' : '')
     + '<div class="tray" style="'+(this.mode==="desktop"?"bottom:26px":"")+'">'
-    + '<div style="position:relative"><div class="cherry '+(canFeed&&S.cherries>0?"":"gone")+'" id="cherry">'+cherrySVG(58)+'<span class="feedcount">'+S.cherries+'</span></div></div>'
+    + '<div style="position:relative"><div class="cherry '+(canFeed?"":"gone")+(S.cherries>0?"":" empty")+'" id="cherry">'+cherrySVG(58)+'<span class="feedcount">'+S.cherries+'</span></div></div>'
+    + (S.gold>0?'<div style="position:relative"><div class="cherry gold '+(canFeed?"":"gone")+'" id="goldCherry">'+cherrySVG(58)+'<span class="feedcount gcount">'+Math.floor(S.gold)+'</span></div></div>':'')
     + (S.batches.length? '<button class="btn light sm" data-go="process" style="align-self:center">去处理工艺 · '+S.batches.length+'</button>':'')
-    + (S.ledger>=TH && !S.orders.some(o=>o.status!=="done") ? '<button class="btn red sm" data-go="ship" style="align-self:center">可寄送真咖啡</button>':'')
-    + '<button class="btn light sm shopchip" data-go="shop" style="align-self:center">'+IC.shop+'直接买一袋</button>'
+    + (S.ledger>=tgt() ? '<button class="btn red sm" data-go="ship" style="align-self:center">可寄送真咖啡</button>':'')
+    + '<button class="btn red sm shopchip" id="buyFruitH" style="align-self:center">买咖啡果</button>'
     + '</div></div>';
   }
 
@@ -284,7 +290,7 @@ class App {
 
   // ---------- 账本 ----------
   vLedger(){
-    const pct = Math.min(1, S.ledger/TH);
+    const pct = Math.min(1, S.ledger/tgt());
     const inProc = S.batches.reduce((a,b)=>a+b.fedG,0) + (S.stage!=="idle"? S.fedAmount:0);
     const funnel = [
       ["投喂鲜果（累计）", S.fedG, "g"],
@@ -298,14 +304,14 @@ class App {
     const logs = S.log.slice(-6).reverse().map(l=>'<div class="row" style="padding:8px 0;border-bottom:1px solid #f0e5d5;font-size:13px"><span>'+l.t+'</span><span class="muted">'+l.d+'</span></div>').join("") || '<div class="muted">还没有记录</div>';
     const orders = S.orders.map(o=>'<div class="row" style="padding:8px 0;border-bottom:1px solid #f0e5d5;font-size:13px;cursor:pointer" data-order="'+o.id+'"><span>订单 '+o.id+' · '+o.grams+' g · '+(o.gift?"礼赠":"自用")+'</span><span class="tag '+(o.status==="done"?"ok":"warn")+'">'+(o.status==="done"?"已收货":LOGI[o.step])+'</span></div>').join("");
     return '<div class="page content">'+this.statusbar(false)+'<div class="topbar" style="'+(this.mode==="desktop"?"padding-top:18px":"")+'"><div class="title">真实比例账本</div><span class="tag warn">换算为估算</span></div><div class="scroll">'
-    + '<div class="card"><div class="row"><div><div class="muted">累计可兑换熟豆</div><div class="serif" style="font-size:38px;font-weight:700;line-height:1.1">'+fmt(S.ledger)+'<span style="font-size:16px"> g</span></div><div class="muted">寄送门槛 '+TH+' g（演示值，待定）</div></div>'
+    + '<div class="card"><div class="row"><div><div class="muted">真实份额 · 金果喂出</div><div class="serif" style="font-size:38px;font-weight:700;line-height:1.1">'+fmt(S.ledger)+'<span style="font-size:16px"> g</span></div><div class="muted">寄送门槛 '+tgt()+' g（演示值，待定）</div></div>'
     + '<div style="transform:scale(1.8);margin-right:16px">'+this.ring(pct)+'</div></div>'
     + '<div style="height:10px;border-radius:6px;background:#f0e5d5;margin-top:14px;overflow:hidden"><div style="height:100%;width:'+(pct*100)+'%;background:linear-gradient(90deg,#c98a4b,#c8372d);transition:width .8s"></div></div>'
-    + '<div class="row" style="margin-top:8px"><span class="muted">'+(S.ledger>=TH?"已达到寄送门槛":"距离下一袋还差 "+fmt(TH-S.ledger)+" g")+'</span><span class="muted">工艺中 '+inProc+' g 鲜果</span></div>'
-    + '<div style="display:flex;gap:8px;margin-top:14px"><button class="btn block '+(S.ledger>=TH?"":"light")+'" id="shipBtn" '+(S.ledger>=TH?"":"disabled")+'>'+(S.ledger>=TH?"申请寄送真咖啡":"继续累计")+'</button><button class="btn light" data-go="gift">作为礼物</button></div></div>'
-    + '<div class="card"><div class="row"><div><h4 style="margin:0">想马上喝到？</h4><div class="muted">去咖啡铺直接预购一袋，100 g ¥329 起，满 30 单成团发货</div></div><button class="btn light sm" id="ledgerShop">去咖啡铺</button></div></div>'
+    + '<div class="row" style="margin-top:8px"><span class="muted">'+(S.ledger>=tgt()?"已达到寄送门槛":"距离下一袋还差 "+fmt(tgt()-S.ledger)+" g")+'</span><span class="muted">工艺中 '+inProc+' g 鲜果</span></div>'
+    + '<div style="display:flex;gap:8px;margin-top:14px"><button class="btn block '+(S.ledger>=tgt()?"":"light")+'" id="shipBtn" '+(S.ledger>=tgt()?"":"disabled")+'>'+(S.ledger>=tgt()?"申请寄送真咖啡":"继续累计")+'</button><button class="btn light" data-go="gift">作为礼物</button></div></div>'
+    + '<div class="card fruitcard"><div class="row" style="align-items:flex-start"><div><h4 style="margin:0">买咖啡果，更快攒满</h4><div class="muted">100 颗金果 = 100 g 熟豆，¥329；付款当天喂满，不用等。只靠免费果攒不出真实咖啡。</div></div><button class="btn red sm" id="buyFruitL">买咖啡果</button></div><div class="muted" style="margin-top:8px">虚拟克数（普通果）：'+fmt(S.vledger||0)+' g，仅用于养成展示。'+(S.gold>0?' 金果余 '+Math.floor(S.gold)+' 颗。':'')+'</div></div>'
     + '<div class="card"><h4>换算过程</h4>'+fun+'<div class="muted">按调研估算：鲜果→生豆约 16–20%（普通咖啡数据替代），中烘失重约 15–17%，分拣再损失约 5–10%，综合每 100 g 鲜果约得 12–16 g 熟豆。演示取 14.5%。<b>需供应商实测校准。</b></div></div>'
-    + (orders?'<div class="card"><h4>寄送记录</h4>'+orders+'</div>':'')
+    + ((S.buys||[]).length?'<div class="card"><div class="row"><div><h4 style="margin:0">我的订单</h4><div class="muted">共 '+S.buys.length+' 单，含买果、寄送、送礼</div></div><button class="btn light sm" data-go="orders">查看</button></div></div>':'')
     + '<div class="card"><h4>最近记录</h4>'+logs+'</div>'
     + '</div></div>';
   }
@@ -314,13 +320,13 @@ class App {
   vShip(){
     const gift = this.shipGift;
     return '<div class="page content">'+this.statusbar(false)+'<div class="topbar" style="'+(this.mode==="desktop"?"padding-top:18px":"")+'"><button class="iconbtn" data-go="ledger">'+IC.back+'</button><div class="title">'+(gift?"把咖啡送给 TA":"申请寄送")+'</div><span></span></div><div class="scroll">'
-    + '<div class="card"><div class="row"><div><div style="font-weight:700;font-size:16px">猫屎咖啡 · 烘焙熟豆</div><div class="muted">'+TH+' g / 袋 · 中度烘焙（演示）</div></div><div style="font-size:40px">🎁</div></div>'
-    + '<div class="muted" style="margin-top:8px">将从可用熟豆中扣除 '+TH+' g，当前 '+fmt(S.ledger)+' g。第三方资料称烘焙熟豆比生豆更适合寄递入境，具体以海关和物流确认为准。</div></div>'
-    + (window.SHOPX ? SHOPX.pkgCard(this, this.shipPersonal!==false, TH, true) : '')
+    + '<div class="card"><div class="row"><div><div style="font-weight:700;font-size:16px">猫屎咖啡 · 烘焙熟豆</div><div class="muted">'+tgt()+' g / 袋 · 中度烘焙（演示）</div></div><div style="font-size:40px">🎁</div></div>'
+    + '<div class="muted" style="margin-top:8px">将使用真实份额 '+tgt()+' g，当前 '+fmt(S.ledger)+' g。若本期还没成团，会先进入待成团；到期未成团自动全额退款并通知你。第三方资料称烘焙熟豆比生豆更适合寄递入境，具体以海关和物流确认为准。</div></div>'
+    + (window.SHOPX ? SHOPX.pkgCard(this, this.shipPersonal!==false, tgt(), true) : '')
     + '<div class="card"><h4>'+(gift?"收礼人信息":"收货地址")+'</h4>'
-    + '<input class="inp" id="rName" placeholder="收件人姓名" value="'+(gift?"林小姐":"陈先生")+'" style="'+INP+'"/>'
-    + '<input class="inp" id="rPhone" placeholder="手机号" value="138****6688" style="'+INP+'"/>'
-    + '<input class="inp" id="rAddr" placeholder="详细地址" value="'+(gift?"上海市徐汇区××路 88 号":"广东省广州市天河区××路 1 号")+'" style="'+INP+'"/>'
+    + '<input class="inp" id="rName" placeholder="'+(gift?"TA 的称呼":"收件人姓名")+'" value="'+(gift?"林小姐":"陈先生")+'" style="'+INP+'"/>'
+    + (gift?'<div class="row" style="margin-bottom:10px"><div><div style="font-weight:600;font-size:14px">让 TA 自己填地址</div><div class="muted">TA 打开礼物页时填写</div></div><button class="sw '+(this.shipTheir!==false?"on":"")+'" id="swTheirShip" aria-label="让 TA 自己填地址"><i></i></button></div>':'')
+    + ((gift&&this.shipTheir!==false)?'':'<input class="inp" id="rPhone" placeholder="手机号" value="138****6688" style="'+INP+'"/><input class="inp" id="rAddr" placeholder="详细地址" value="'+(gift?"上海市徐汇区××路 88 号":"广东省广州市天河区××路 1 号")+'" style="'+INP+'"/>')
     + (gift?'<div class="tpls" style="margin-bottom:8px">'+SHOPX.TPLS.map((t,i)=>'<button data-stpl="'+i+'" class="'+(i===0?"on":"")+'">'+t.n+'</button>').join("")+'</div>':'')
     + (gift?'<textarea id="rMsg" placeholder="写一句留言" style="'+INP+'height:70px;padding-top:10px">'+SHOPX.TPLS[0].t+'</textarea>':'')
     + '<div class="muted">提交时会检查地址是否完整；发货前会再次核对。</div></div>'
@@ -333,7 +339,8 @@ class App {
     const last = S.orders[S.orders.length-1];
     const batches = S.batchesDone || [];
     return '<div class="page content">'+this.statusbar(false)+'<div class="topbar" style="'+(this.mode==="desktop"?"padding-top:18px":"")+'"><div class="title">溯源与物流</div><span></span></div><div class="scroll">'
-    + ((S.buys||[]).length ? (b=>'<div class="card" style="cursor:pointer" id="traceBuy" data-buyid="'+b.id+'"><div class="row"><h4 style="margin:0">最近预购 '+b.id+'</h4><span class="tag warn">'+(b.pool==="pending"?"已支付 · 待成团":b.pool==="refunded"?"已退款":b.status==="done"?"已完成":"已成团")+'</span></div><div class="muted" style="margin-top:6px">'+b.grams+' g · 批次 '+b.batch+' · 点击查看订单与物流</div></div>')(S.buys[S.buys.length-1]) : '')
+    + '<div class="card"><div class="row"><div><h4 style="margin:0">扫包装上的溯源码</h4><div class="muted">收到包裹后，扫腰封上的码查看这一袋的批次</div></div><button class="btn light sm" id="traceScan">扫码（演示）</button></div></div>'
+    + ((S.buys||[]).length ? (b=>'<div class="card" style="cursor:pointer" id="traceBuy" data-buyid="'+b.id+'"><div class="row"><h4 style="margin:0">最近预购 '+b.id+'</h4><span class="tag warn">'+SHOPX.stLabel(b)+'</span></div><div class="muted" style="margin-top:6px">'+b.grams+' g · 批次 '+b.batch+' · 点击查看订单与物流</div></div>')(S.buys[S.buys.length-1]) : '')
     + (last ? '<div class="card" style="cursor:pointer" data-order="'+last.id+'"><div class="row"><h4 style="margin:0">最近订单 '+last.id+'</h4><span class="tag '+(last.status==="done"?"ok":"warn")+'">'+(last.status==="done"?"已收货":LOGI[last.step])+'</span></div>'+this.logiLine(last)+'<div class="muted" style="margin-top:8px">点击查看物流详情</div></div>' : '<div class="card"><div class="muted">还没有寄送订单。达到门槛后申请寄送，这里会显示物流。</div></div>')
     + '<div class="card"><h4>批次档案 · KL-2026-ID-'+(last?last.id.slice(-3):"001")+'</h4>'
     + '<div style="display:grid;grid-template-columns:90px 1fr;row-gap:8px;font-size:13px">'
@@ -384,7 +391,7 @@ class App {
     + '<div class="muted" style="margin-top:10px">合养成员都可以喂食，产出计入共同账本。邀请不给现金、不分佣，产出不可交易或提现。</div>'
     + (S.coMembers.length?'<div style="margin-top:10px;display:flex;gap:8px"><button class="btn light sm" id="friendFeed">请合养伙伴帮我喂一次</button><button class="btn sm" id="coShop">和伙伴合买一袋</button></div>':'<div class="muted" style="margin-top:6px">邀请 1 位以上伙伴后，可以一起合买一袋真咖啡。</div>')+'</div>'
     + '<div class="card"><div class="row"><div><h4 style="margin:0">把咖啡送给别人</h4><div class="muted">送朋友、送同事：附贺卡，TA 会收到拆礼物页面</div></div></div>'
-    + '<div style="display:flex;gap:8px;margin-top:12px"><button class="btn sm" id="giftShop">去咖啡铺买来送</button><button class="btn light sm '+(S.ledger>=TH?"":"off")+'" id="giftBtn" '+(S.ledger>=TH?"":"disabled")+'>用账本兑换送出</button></div></div>'
+    + '<div style="display:flex;gap:8px;margin-top:12px"><button class="btn sm" id="giftShop">去咖啡铺买来送</button><button class="btn light sm '+(S.ledger>=tgt()?"":"off")+'" id="giftBtn" '+(S.ledger>=tgt()?"":"disabled")+'>用账本兑换送出</button></div></div>'
     + (S.gifts.length?'<div class="card"><h4>送出的礼物</h4>'+S.gifts.map(g=>'<div class="row" style="padding:6px 0;font-size:13px"><span>送给 '+esc(g.to)+'</span><span class="muted">'+g.d+'</span></div>').join("")+'</div>':'')
     + '<div class="card"><h4>照顾记录</h4>'+(S.log.slice(-5).reverse().map(l=>'<div class="row" style="padding:6px 0;font-size:13px"><span>'+l.t+'</span><span class="muted">'+l.d+'</span></div>').join("")||'<div class="muted">暂无</div>')+'</div>'
     + '</div></div>';

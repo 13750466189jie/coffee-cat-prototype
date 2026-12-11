@@ -107,19 +107,19 @@ App.prototype.after = function(){
     }
   }
   if(v==="ledger"){
-    const sb=V.querySelector("#shipBtn"); if(sb && S.ledger>=TH) sb.onclick=()=>this.go("ship");
+    const sb=V.querySelector("#shipBtn"); if(sb && S.ledger>=tgt()) sb.onclick=()=>this.go("ship");
   }
   if(v==="ship" || v==="gift"){
     V.querySelector("#submitShip").onclick=()=>{
       const name=V.querySelector("#rName").value.trim(), phone=V.querySelector("#rPhone").value.trim(), addr=V.querySelector("#rAddr").value.trim();
       if(!name||!phone||addr.length<6){ CCAudio.sfx("error"); this.toast("地址信息不完整，请检查后再提交"); return; }
-      if(S.ledger<TH){ this.toast("还没有达到寄送门槛"); return; }
+      if(S.ledger<tgt()){ this.toast("还没有达到寄送门槛"); return; }
       const gift = v==="gift"; const msgEl=V.querySelector("#rMsg");
-      S.ledger -= TH;
+      S.ledger -= tgt();
       const id = "CC"+String(Date.now()).slice(-6);
-      const o = {id, grams:TH, gift, name, phone, addr, msg: msgEl?msgEl.value:"", step:0, status:"shipping", times:[nowStr()], personal:this.shipPersonal!==false, catName:S.name, coat:S.coat, days:SHOPX.days(), batch:SHOPX.ROUND.batch, bagNo:String(40+S.orders.length+1).padStart(4,"0"), from:"陈先生"};
+      const o = {id, grams:tgt(), gift, name, phone, addr, msg: msgEl?msgEl.value:"", step:0, status:"shipping", times:[nowStr()], personal:this.shipPersonal!==false, catName:S.name, coat:S.coat, days:SHOPX.days(), batch:SHOPX.ROUND.batch, bagNo:String(40+S.orders.length+1).padStart(4,"0"), from:"陈先生"};
       S.orders.push(o); if(gift) S.gifts.push({to:name, d:nowStr()}); CCAudio.sfx(gift?"gift":"ship");
-      logIt("申请寄送 "+TH+" g"+(gift?"（礼赠）":""), nowStr());
+      logIt("申请寄送 "+tgt()+" g"+(gift?"（礼赠）":""), nowStr());
       save(); this.orderId=id; syncAll(this); this.go("order"); this.toast("已提交，开始备货");
     };
   }
@@ -132,26 +132,28 @@ App.prototype.after = function(){
   if(v==="social"){
     const ibs=[V.querySelector("#inviteBtn"),V.querySelector("#inviteBtn2")].filter(Boolean); const ib=ibs[0]; const inv=()=>{ CCAudio.sfx("share"); { const c=FX.center(ib); FX.burst(this.root, FX.local(this.root,c.x,c.y).x, FX.local(this.root,c.x,c.y).y, ["#f2a0a0","#ffd36b","#e46a5a"],12,60); } const names=[{n:"阿哲",c:"charcoal"},{n:"Mia",c:"cream"},{n:"小林",c:"cinnamon"},{n:"Ken",c:"classic"}]; if(S.coMembers.length>=4) return; S.coMembers.push(names[S.coMembers.length]); logIt(S.coMembers[S.coMembers.length-1].n+" 加入合养"); save(); syncAll(this); this.render(); this.toast("已邀请好友加入合养（演示）"); }; ibs.forEach(b=>b.onclick=inv);
     const ff=V.querySelector("#friendFeed"); if(ff) ff.onclick=()=>{ if(S.stage!=="idle"){ CCAudio.sfx("error"); this.toast("它正在消化或有产出待处理"); return; } this.feedByFriend(); };
-    const gb=V.querySelector("#giftBtn"); if(gb && S.ledger>=TH) gb.onclick=()=>{ CCAudio.sfx("share"); this.go("gift"); };
+    const gb=V.querySelector("#giftBtn"); if(gb && S.ledger>=tgt()) gb.onclick=()=>{ CCAudio.sfx("share"); this.go("gift"); };
   }
   if(v==="style") this.mountGallery();
 };
 
-App.prototype.feed = async function(ch, c, byFriend){
-  if(S.cherries<=0){ CCAudio.sfx("error"); this.toast("咖啡果用完了，明天再来领取（演示）"); return; }
+App.prototype.feed = async function(ch, c, byFriend, gold){
+  if(gold && !(S.gold>0)) return;
+  if(!gold && S.cherries<=0){ CCAudio.sfx("error"); if(window.SHOPX) SHOPX.noFruit(this); else this.toast("咖啡果用完了，明天再来领取（演示）"); return; }
+  const gAmt = gold ? Math.min(Math.floor(S.gold), GOLD_BATCH) : 0;
   if(S.stage!=="idle"){ CCAudio.sfx("error"); this.toast(S.stage==="digesting"?"它还在消化中，稍后再喂":"先收集它的产出吧"); ch.style.transform=""; return; }
   const hint = this.views.querySelector(".hint"); if(hint) hint.remove();
   const catEl = this.views.querySelector("#homeCat");
   if(ch.getBoundingClientRect && ch.isConnected && catEl){
     const from=FX.center(ch), cb=catEl.getBoundingClientRect(), to={x:cb.left+cb.width*.5, y:cb.top+cb.height*.5};
-    ch.classList.add("gone"); S.cherries--; S.feeds++;
+    ch.classList.add("gone"); (gold ? (S.gold-=gAmt) : S.cherries--); S.feeds++;
     CCAudio.sfx("whoosh"); this.say("嗯…好甜的咖啡果");
     await FX.fly(this.root, cherrySVG(46), from, to, {dur:480, arc:-80, s1:.45, rot:220});   // 咖啡果划弧飞进猫嘴
-  } else { ch.classList.add("gone"); S.cherries--; S.feeds++; this.say("嗯…好甜的咖啡果"); }
+  } else { ch.classList.add("gone"); (gold ? (S.gold-=gAmt) : S.cherries--); S.feeds++; this.say("嗯…好甜的咖啡果"); }
   await c.eat();
   if(S.feeds===1) this.achieve("first-feed","初次投喂","它吃到了第一颗咖啡果");
-  S.fedAmount = FEED_G; S.stage="digesting"; S.digestStart = Date.now();
-  logIt((byFriend?"合养伙伴":"我")+" 喂了 "+FEED_G+" g 咖啡果（演示量）");
+  S.fedAmount = gold ? gAmt/YIELD : FEED_G; S.goldBatch = gAmt; S.stage="digesting"; S.digestStart = Date.now();
+  logIt(gold ? "我喂了 "+gAmt+" 颗金果（对应 "+gAmt+" g 熟豆）" : (byFriend?"合养伙伴":"我")+" 喂了 "+FEED_G+" g 咖啡果（演示量）");
   save(); syncAll();
 };
 App.prototype.feedByFriend = function(){
@@ -184,7 +186,7 @@ App.prototype.collect = async function(p){
     const from=FX.center(svg), to=FX.center(navP); p.style.visibility="hidden";
     FX.fly(this.root, svg.outerHTML, from, to, {dur:640, arc:-120, s1:.2, rot:260}).then(()=>{ const n=this.navEl&&this.navEl.querySelector('.navi[data-v="process"]'); FX.bump(n,1.4); CCAudio.sfx("land",1); });
   } else p.animate([{transform:"scale(1)",opacity:1},{transform:"translateY(-30px) scale(.5)",opacity:0}],{duration:450,fill:"forwards"});
-  S.batches.push({no:S.batchNo++, fedG:S.fedAmount||FEED_G, step:0, prog:0});
+  S.batches.push({no:S.batchNo++, fedG:S.fedAmount||FEED_G, gold:S.goldBatch||0, step:0, prog:0}); S.goldBatch=0;
   S.fedG += S.fedAmount||FEED_G;
   S.stage="idle"; S.fedAmount=0;
   logIt("收集了一批产出");
@@ -198,21 +200,21 @@ App.prototype.nextStep = function(){
   save(); syncAll();
 };
 App.prototype.finishBatch = function(b){
-  const est = b.fedG*YIELD;
-  const before = S.ledger; S.ledger += est;
+  const real = !!b.gold; const est = real ? b.gold : b.fedG*YIELD;
+  const before = real ? S.ledger : (S.vledger||0); if(real) S.ledger += est; else S.vledger = (S.vledger||0)+est;
   S.batches.shift();
   logIt("批次 #"+String(b.no).padStart(3,"0")+" 完成，入账约 "+fmt(est)+" g 熟豆", nowStr(), "batch");
   save(); syncAll();
   APPS.forEach(a=>{ a.go("ledger"); if(a.cat && a.view==="home") a.cat.celebrate(); });
   if(window.fcInstance) window.fcInstance.celebrate();
-  APPS.forEach(a=>a.toast("入账约 "+fmt(est)+" g 熟豆（估算）"));
+  APPS.forEach(a=>a.toast(real ? "真实份额 +"+fmt(est)+" g，"+(S.ledger>=tgt()?"已达到寄送门槛":"距离寄送门槛还差 "+fmt(Math.max(0,tgt()-S.ledger))+" g") : "虚拟克数 +"+fmt(est)+" g（普通果不对应真实咖啡）"));
   CCAudio.sfx("credit");
   // 账本数字滚动 + 底部账本图标弹一下
-  APPS.forEach(a=>{ const num=a.views.querySelector(".serif[style*='font-size:38px']"); if(num) FX.countUp(num,before,S.ledger,900,fmt);
+  APPS.forEach(a=>{ const num=a.views.querySelector(".serif[style*='font-size:38px']"); if(num && real) FX.countUp(num,before,S.ledger,900,fmt);
     const nl=a.navEl&&a.navEl.querySelector('.navi[data-v="ledger"]'); if(nl) FX.bump(nl,1.35); });
   if(S.batchesDone===undefined) S.batchesDone=0; S.batchesDone++; save();
   const vis = APPS.find(a=>a.root.offsetParent!==null) || APPS[0];
-  if(vis){ if(S.batchesDone===1) vis.achieve("first-batch","第一批咖啡入账","账本里有了属于你的熟豆"); else if(before<TH && S.ledger>=TH) vis.achieve("reach-th","够寄一袋了","账本达到寄送门槛"); }
+  if(vis){ if(S.batchesDone===1) vis.achieve("first-batch","第一批咖啡入账","账本里有了属于你的熟豆"); else if(real && before<tgt() && S.ledger>=tgt()) vis.achieve("reach-th","够寄一袋了","账本达到寄送门槛"); }
 };
 // 豆子从袋子飞向「账本」
 App.prototype.flyBeans = function(area){
