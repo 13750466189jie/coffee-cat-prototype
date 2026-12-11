@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>咖啡猫 · 高保真原型</title>
+<link rel="stylesheet" href="style.css"/>
+<style>
+.views{position:absolute;inset:0}
+.winviews{position:absolute;inset:0}
+@keyframes popin{0%{transform:scale(0);opacity:0}100%{transform:scale(1);opacity:1}}
+.deskbg{position:absolute;inset:0}
+.firefly{animation:ff 3s ease-in-out infinite}
+@keyframes ff{0%,100%{opacity:.2}50%{opacity:1}}
+.dtab{display:flex;gap:6px;margin-left:auto}
+.dtab button{font-size:12px;padding:4px 10px;border-radius:8px;color:#6b5646}
+.dtab button.on{background:#fff;color:#3b2a20;box-shadow:0 2px 6px rgba(90,55,25,.1)}
+</style>
+</head>
+<body>
+<div id="launcher">
+  <div style="width:120px;height:138px" id="launchCat"></div>
+  <h1 class="serif">咖啡猫</h1>
+  <p>高保真可点击原型 · 推荐方案讨论用</p>
+  <div class="launch-cards">
+    <button class="launch-card" id="goPhone"><div class="launch-ico"><div class="mini-phone"></div></div><h3>手机端</h3><span>首次进入引导、喂食、工艺、账本、寄送、溯源物流、合养礼赠，以及灵动岛状态。</span></button>
+    <button class="launch-card" id="goDesk"><div class="launch-ico"><div class="mini-desk"><div class="bar"></div></div></div><h3>电脑端</h3><span>桌面悬浮猫 + 客户端窗口，与手机端共用同一份进度。</span></button>
+  </div>
+  <button class="chip" id="resetBtn">重置演示进度</button>
+</div>
+
+<div id="phoneWrap">
+  <div class="phone" id="phone"><div class="screen" id="phoneScreen"></div><div class="island" id="island"><span class="idot"></span><span id="islandTxt"></span></div><div class="homebar"></div></div>
+  <div class="side-panel">
+    <h2 class="serif">手机端原型</h2>
+    <div class="card"><b>怎么体验</b><br>· 点「开始」→ 选猫 → 起名 → 把咖啡果拖给猫或点一下<br>· 在猫身上滑动可以抚摸，连续点击会让它躲闪<br>· 消化完成后点产出物收集，去「工艺」逐环节处理<br>· 账本达到门槛后可申请寄送，在溯源里推进物流并确认收货</div>
+    <div class="card"><b>说明</b><br>门槛 50 g、每次投喂 25 g 鲜果、换算 14.5% 均为<b>演示值</b>；换算来自调研估算（每 100 g 鲜果约 12–16 g 熟豆），需供应商实测。</div>
+    <div class="chips"><button class="chip" id="pAdd">账本 +15 g（演示）</button><button class="chip" id="pHome">返回选择</button><button class="chip" id="pDesk">切换到电脑端</button></div>
+  </div>
+</div>
+
+<div id="deskWrap">
+  <div class="desktop" id="desktop">
+    <div class="deskbg" id="deskbg"></div>
+    <div class="menubar"><div class="l"><b></b><span>访达</span><span>文件</span><span>编辑</span><span>显示</span></div><div class="l"><span class="trayicon" id="trayIcon" title="菜单栏里的咖啡猫">🐱 <span id="trayTxt">咖啡猫</span></span><span id="deskClock"></span></div></div>
+    <div class="widget" id="deskWidget"></div>
+    <div class="deskicons"><div><div class="fi">📄</div>方案.pdf</div><div><div class="fi">📊</div>周报</div><div><div class="fi" id="appIcon" style="cursor:pointer">☕</div>咖啡猫</div></div>
+    <div class="win" id="deskWin" style="left:290px;top:70px;width:900px;height:770px">
+      <div class="wtitle"><span class="tl" style="background:#ff5f57" id="winClose"></span><span class="tl" style="background:#febc2e"></span><span class="tl" style="background:#28c840"></span><span style="margin-left:10px;font-size:13px;color:#6b5646">咖啡猫</span>
+        <div class="dtab"><button id="deskBackSel">返回选择</button></div></div>
+      <div class="wbody"><div class="sidebar" id="deskSide"></div><div class="wmain" id="deskMain"></div></div>
+    </div>
+    <div class="floatcat" id="floatCat"><div class="fc-bubble" id="fcBubble"></div><div id="floatCatBody" style="width:190px;height:220px"></div></div>
+    <div class="floatmenu" id="floatMenu"><button data-a="feed">喂一颗咖啡果</button><button data-a="pet">摸摸它</button><button data-a="open">打开咖啡猫</button><button data-a="hide">隐藏悬浮猫</button></div>
+    <div class="dock"><div class="di" style="background:#4a90d9">🧭</div><div class="di" style="background:#fff">✉️</div><div class="di" style="background:#6b4632;cursor:pointer" id="dockApp">☕</div><div class="di" style="background:#fff">📝</div><div class="di" style="background:#7ac36a">💬</div></div>
+  </div>
+</div>
+
+<script src="cat.js"></script>
+<script src="scene.js"></script>
+<script src="views.js"></script>
+<script src="actions.js"></script>
+<script src="main.js"></script>
+</body>
+</html>
