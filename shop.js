@@ -112,7 +112,7 @@ function tierCard(t, on){
 }
 function openFruitSheet(app, why, pre){
   ensure(); var pick = pre || "100";
-  var m = mkSheet(app, '<div class="fs-h"><div class="serif" style="font-size:20px;font-weight:800">买咖啡果</div><div class="muted">'+(why||"买果就是预购一份真实咖啡：1 颗金果 = 1 g 熟豆，喂给猫就是它做出来的咖啡。")+'</div></div>'
+  var m = mkSheet(app, '<div class="fs-h"><div class="serif" style="font-size:20px;font-weight:800">买金果</div><div class="muted">'+(why||"买果就是预购一份真实咖啡：1 颗金果 = 1 g 熟豆，喂给猫就是它做出来的咖啡。")+'</div></div>'
     + '<div class="ft-list"></div>'
     + '<div class="pace"><b>节奏</b>：付款后金果当天到账，100 颗分 4 次喂（每次最多 25 颗，消化约 3 小时，看广告可缩短）；喂满当天就能申请寄送。只靠免费果攒不出真实咖啡。</div>'
     + '<div class="muted" style="margin:8px 0 12px">普通微信支付（演示，不扣款）· 预购真实咖啡，喂养体验附带 · 未成团全额退款</div>'
@@ -134,7 +134,7 @@ function openFruitSheet(app, why, pre){
   };
 }
 function payFruit(app, t){
-  payFlow(app, {title:"咖啡果 · "+t.name, sub:"第 "+rno()+" 期预购 · 满 "+ROUND.need+" 单成团", price:t.price, thumb:goldHTML(40),
+  payFlow(app, {title:"金果 · "+t.name, sub:"第 "+rno()+" 期预购 · 满 "+ROUND.need+" 单成团", price:t.price, thumb:goldHTML(40),
     rows:[["到账","金果 "+Math.round(t.g)+" 颗（可兑换约 "+t.g+" g 熟豆）"],["未成团","自动全额退款"]],
     onDone:function(){ var o = makeFruitOrder(t); fruitArrive(app, o); }});
 }
@@ -154,7 +154,7 @@ function noFruit(app){
   var m = mkSheet(app, '<div class="fs-h"><div class="serif" style="font-size:20px;font-weight:800">咖啡果用完了</div><div class="muted">免费果是普通果，只能玩和养成；想让它做出真咖啡，需要金果。</div></div>'
     + '<div class="nf-opt" id="nfAd"><div><b>看视频，领 2 颗普通果</b><div class="muted">看完整段才发放，演示</div></div><span class="tag">免费</span></div>'
     + '<div class="nf-opt" id="nfWait"><div><b>明天再来</b><div class="muted">每天签到、做任务也能领普通果</div></div><span class="tag">免费</span></div>'
-    + '<div class="nf-opt gold" id="nfBuy"><div><b>买咖啡果 · 100 颗金果 ¥329</b><div class="muted">1 颗 = 1 g 真实熟豆，当天喂满</div></div>'+goldHTML(34)+'</div>');
+    + '<div class="nf-opt gold" id="nfBuy"><div><b>买金果 · 100 颗 ¥329</b><div class="muted">1 颗 = 1 g 真实熟豆，当天喂满</div></div>'+goldHTML(34)+'</div>');
   m.querySelector("#nfAd").onclick = function(){ S.cherries += 2; save(); CCAudio.sfx("credit"); m.close(); syncAll(); app.render(); app.toast("已领取 2 颗普通果（演示）"); };
   m.querySelector("#nfWait").onclick = m.close;
   m.querySelector("#nfBuy").onclick = function(){ m.close(); setTimeout(function(){ openFruitSheet(app); }, 250); };
@@ -162,23 +162,51 @@ function noFruit(app){
 
 /* ---------- 通用支付弹层（演示） ---------- */
 function payFlow(app, c){
-  var m = document.createElement("div"); m.className = "gal-modal";
+  // 支付弹层：加载中（按钮禁用+转圈）→ 成功 / 失败（未扣款）/ 取消 / 超时（查单兜底）。演示结果可在弹层内切换。
+  var m = document.createElement("div"); m.className = "gal-modal pay-modal";
+  var demo = (window.KX && KX.payDemo) || "ok";
   m.innerHTML = '<div class="gm-scrim"></div><div class="gm-card"><div class="gm-grab"></div>'
     + '<div class="gm-row"><div class="gal-th pay-th">'+(c.thumb||"☕")+'</div><div class="gm-meta"><div class="serif gm-n">'+c.title+'</div><div class="gm-s">'+c.sub+'</div></div><div class="gm-p">'+yuan(c.price)+'</div></div>'
     + '<div class="gm-line"><span>支付方式</span><b>微信支付（演示）</b></div>'
     + c.rows.map(function(r){ return '<div class="gm-line"><span>'+r[0]+'</span><b>'+r[1]+'</b></div>'; }).join("")
     + '<div class="gm-line"><span>应付</span><b>'+yuan(c.price)+'</b></div>'
+    + '<div class="pay-demo"><span>演示支付结果</span><div class="pd-opts">'+[["ok","成功"],["fail","失败"],["cancel","取消"],["timeout","超时"]].map(function(o){ return '<button data-pd="'+o[0]+'" class="'+(o[0]===demo?"on":"")+'">'+o[1]+'</button>'; }).join("")+'</div></div>'
     + '<div class="gm-note">这是演示原型：不会真实扣款，也不会收集任何支付信息。正式版走普通微信支付（实物预购）。</div>'
     + '<div class="gm-btns"><button class="btn light" id="gmNo">取消</button><button class="btn red" id="gmOk">确认支付 '+yuan(c.price)+'</button></div>'
-    + '<div class="gm-done"><svg viewBox="0 0 52 52" width="64" height="64"><circle cx="26" cy="26" r="24" fill="none" stroke="#4aa05a" stroke-width="3"/><path d="M15 27l8 8 15-17" fill="none" stroke="#4aa05a" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg><div class="serif">支付成功</div></div></div>';
+    + '<div class="gm-done"><svg viewBox="0 0 52 52" width="64" height="64"><circle cx="26" cy="26" r="24" fill="none" stroke="#4aa05a" stroke-width="3"/><path d="M15 27l8 8 15-17" fill="none" stroke="#4aa05a" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg><div class="serif">支付成功</div><div class="muted" style="font-weight:400;font-size:13px">正在为你生成订单…</div></div>'
+    + '<div class="gm-res" role="alert"></div></div>';
   app.root.appendChild(m); requestAnimationFrame(function(){ requestAnimationFrame(function(){ m.classList.add("show"); }); });
+  var busy = false;
   function close(){ m.classList.remove("show"); setTimeout(function(){ m.remove(); }, 320); }
-  m.querySelector(".gm-scrim").onclick = m.querySelector("#gmNo").onclick = close;
-  var ok = m.querySelector("#gmOk");
-  ok.onclick = function(){
-    ok.disabled = true; ok.innerHTML = '<span class="gm-spin"></span>支付中…'; m.querySelector("#gmNo").disabled = true;
-    setTimeout(function(){ CCAudio.sfx("credit"); m.classList.add("ok"); setTimeout(function(){ close(); c.onDone(); }, 900); }, 950);
-  };
+  m.querySelector(".gm-scrim").onclick = function(){ if(!busy) close(); };
+  m.querySelector("#gmNo").onclick = close;
+  m.querySelectorAll("[data-pd]").forEach(function(b){ b.onclick = function(){ if(busy) return; demo = b.dataset.pd; if(window.KX) KX.payDemo = demo; m.querySelectorAll("[data-pd]").forEach(function(x){ x.classList.toggle("on", x===b); }); CCAudio.sfx("toggle", true); }; });
+  var ok = m.querySelector("#gmOk"), no = m.querySelector("#gmNo"), res = m.querySelector(".gm-res");
+  function reset(){ busy=false; ok.disabled=false; no.disabled=false; ok.innerHTML='确认支付 '+yuan(c.price); }
+  function result(kind, title, desc, btns){
+    res.innerHTML = '<div class="gr-ic '+kind+'">'+(kind==="fail"?"!":kind==="cancel"?"×":kind==="wait"?'<span class="gm-spin dark"></span>':"?")+'</div><div class="serif gr-t">'+title+'</div><div class="muted gr-d">'+desc+'</div><div class="gm-btns">'+btns.map(function(b,i){ return '<button class="btn '+(b[2]||"light")+'" data-gr="'+i+'">'+b[0]+'</button>'; }).join("")+'</div>';
+    m.classList.add("res");
+    res.querySelectorAll("[data-gr]").forEach(function(e){ e.onclick = function(){ var f = btns[+e.dataset.gr][1]; m.classList.remove("res"); if(f) f(); }; });
+  }
+  function success(){ CCAudio.sfx("credit"); m.classList.add("ok"); setTimeout(function(){ close(); c.onDone(); }, 900); }
+  function pay(){
+    if(busy) return; busy = true; ok.disabled = true; no.disabled = true; ok.innerHTML = '<span class="gm-spin"></span>支付中…';
+    var net = window.KX ? KX.net() : "ok", d = demo;
+    if(net==="offline") d = "neterr";
+    setTimeout(function(){
+      if(d==="ok"){ success(); return; }
+      reset(); CCAudio.sfx(d==="cancel"?"toggle":"error", false);
+      if(d==="fail") result("fail","支付失败，款项未扣除","可能是余额不足或银行卡限额。订单还没有生成，可以重新支付或换一张卡。",[["关闭",close],["重新支付",pay,"red"]]);
+      else if(d==="cancel") result("cancel","你取消了支付","订单还没有生成，没有扣款。想好了随时可以再付。",[["不买了",close],["重新支付",pay,"red"]]);
+      else if(d==="neterr") result("fail","网络连接失败","当前网络不可用，支付没有发起，也没有扣款。请检查网络后重试。",[["关闭",close],["重试",pay,"red"]]);
+      else { busy = true; ok.disabled = true; no.disabled = true;
+        result("wait","正在确认支付结果…","微信支付响应较慢。如果已经扣款，订单会自动生成，不会重复扣款。",[]);
+        setTimeout(function(){ busy=false; ok.disabled=false; no.disabled=false;
+          result("timeout","支付结果暂未确认","我们会在 5 分钟内自动查单。也可以现在手动查询；已扣款会生成订单，未扣款不会生成。",[["稍后再看",function(){ close(); app.toast("已为你保留查单，结果会通过消息通知你"); }],["查询订单",function(){ ok.disabled=true; no.disabled=true; busy=true; result("wait","正在查询订单…","正在向微信支付确认这笔订单",[]); setTimeout(function(){ m.classList.remove("res"); success(); }, 1100); },"red"]]); }, 2400);
+      }
+    }, net==="slow" ? 2200 : 950);
+  }
+  ok.onclick = pay;
 }
 
 /* ---------- 订单操作 ---------- */
@@ -198,14 +226,15 @@ function makeFruitOrder(t){
   ensure();
   var o = Object.assign(basePkg(), {id:newId("PF"), kind:"buy", mode:"fruit", sku:t.k, grams:t.g, price:t.price, who:"self", gift:false, goldTotal:Math.round(t.g),
     shipReq:false, pool:poolState(), step:0, status:"feeding", times:[], paidAt:nowStr()});
-  S.buys.push(o); S.roundHave++; S.gold = (S.gold||0) + Math.round(t.g); logIt("买咖啡果 "+Math.round(t.g)+" 颗（"+yuan(t.price)+"，演示支付）");
+  S.buys.push(o); S.roundHave++; S.gold = (S.gold||0) + Math.round(t.g); logIt("买金果 "+Math.round(t.g)+" 颗（"+yuan(t.price)+"，演示支付）");
   save(); syncAll(); return o;
 }
 function submitShip(app, gift){
   ensure(); var V = app.views, g = function(id){ var e=V.querySelector(id); return e?e.value.trim():""; };
   var theirs = gift && app.shipTheir!==false;
   var name = g("#rName"), phone = g("#rPhone"), addr = g("#rAddr");
-  if(!name || (!theirs && (!phone || addr.length<6))){ CCAudio.sfx("error"); app.toast("地址信息不完整，请检查后再提交"); return; }
+  if(window.KX) KX.clearBad(V);
+  if(!name || (!theirs && (!phone || addr.length<6))){ CCAudio.sfx("error"); if(window.KX) KX.markBad(V, [[!name,"#rName",gift?"请填写 TA 的称呼":"请填写收件人姓名"],[!theirs&&!phone,"#rPhone","请填写手机号"],[!theirs&&addr.length<6,"#rAddr","地址太短，请写到门牌号"]]); app.toast("有几项信息没填好，已标出"); return; }
   var o = (S.buys.find(function(x){ return x.mode==="fruit" && !x.shipReq && x.pool!=="refunded" && !x.after; }));
   var need = o ? o.grams : 100;
   if(S.ledger < need - 0.0001){ CCAudio.sfx("error"); app.toast("还没有达到寄送门槛"); return; }
@@ -221,10 +250,20 @@ function submitShip(app, gift){
 function refundOrder(app, o, why, quiet){
   if(o.pool==="refunded") return;
   o.pool = "refunded"; o.refundWhy = why; S.roundHave = Math.max(0, S.roundHave-1);
-  if(o.mode==="fruit" && !o.shipReq){ S.gold = Math.max(0, (S.gold||0) - o.goldTotal); S.ledger = Math.max(0, S.ledger - Math.min(S.ledger, o.grams)); }
+  var claw = "";
+  if(o.mode==="fruit" && !o.shipReq){
+    // 拍板：拼批失败/取消即全额退款，并收回这笔订单的全部金果与份额（不论是否已喂）
+    var left = o.goldTotal, a = Math.min(Math.floor(S.gold||0), left); S.gold = Math.max(0,(S.gold||0)-a); left -= a; var fedBack = 0;
+    if(left>0 && S.goldBatch>0 && (S.stage==="digesting"||S.stage==="ready")){ var d = Math.min(S.goldBatch, left); S.goldBatch -= d; left -= d; fedBack += d;
+      if(S.goldBatch<=0){ S.goldBatch = 0; S.stage = "idle"; S.fedAmount = 0; } else S.fedAmount = S.goldBatch/YIELD; }
+    for(var i=S.batches.length-1; i>=0 && left>0; i--){ var b = S.batches[i]; if(!(b.gold>0)) continue; var d2 = Math.min(b.gold, left); b.gold -= d2; left -= d2; fedBack += d2; b.fedG = b.gold>0 ? b.gold/YIELD : b.fedG; if(b.gold<=0) S.batches.splice(i,1); }
+    if(left>0){ var d3 = Math.min(S.ledger, left); S.ledger = Math.max(0, S.ledger-d3); left -= d3; fedBack += d3; }
+    o.clawed = {total:o.goldTotal, fed:fedBack};
+    claw = "，该单 "+o.goldTotal+" 颗金果已全部收回"+(fedBack?"（含已喂 "+Math.round(fedBack)+" 颗对应份额）":"");
+  }
   if(o.mode==="redeem") S.ledger += o.grams;
-  logIt("订单 "+o.id+" 已全额退款"); save();
-  if(!quiet) notify(app, "订单 "+o.id+" 已原路全额退款"+(o.price?" "+yuan(o.price):"")+"，已通知你");
+  logIt("订单 "+o.id+" 已全额退款"+claw); save();
+  if(!quiet) notify(app, "订单 "+o.id+" 已原路全额退款"+(o.price?" "+yuan(o.price):"")+claw);
 }
 function formRound(app){
   S.roundFormed = true; S.roundHave = Math.max(S.roundHave, ROUND.need); var n = 0;
@@ -271,16 +310,16 @@ App.prototype.vShop = function(){
   + noticeCard()
   + '<div class="card"><div class="row"><h4 style="margin:0">本期拼批进度</h4><span class="muted">'+ROUND.end+' 截止</span></div>'+(S.roundFormed?'<div style="margin-top:10px"><span class="tag ok">第 '+rno()+' 期已成团</span> <span class="muted">现在下单直接备货</span></div>':progressBar(S.roundHave, ROUND.need))
   +   '<div class="rules"><span>满 '+ROUND.need+' 单成团</span><span>成团后 '+ROUND.shipDays+' 天内发货</span><span>未成团全额退款并通知</span></div></div>'
-  + '<div class="card"><h4>怎么买</h4><div class="ways"><button class="way '+(way==="fruit"?"on":"")+'" data-way="fruit"><b>买咖啡果，自己喂</b><span>推荐 · 付款后金果当天到账，喂满再申请寄送，腰封印上你家猫的喂养天数</span></button>'
-  +   '<button class="way '+(way==="direct"?"on":"")+'" data-way="direct"><b>直接寄一袋</b><span>不喂养，成团后直接发货；可送朋友、和同事合买</span></button></div></div>'
+  + '<div class="card"><h4>怎么买</h4><div class="ways"><button class="way '+(way==="fruit"?"on":"")+'" data-way="fruit"><b>买金果，自己喂</b><span>推荐 · 付款后金果当天到账，喂满再申请寄送，腰封印上你家猫的喂养天数</span></button>'
+  +   '<button class="way '+(way==="direct"?"on":"")+'" data-way="direct"><b>预购一袋，直接寄</b><span>不喂养，成团后直接发货；可送朋友、和同事合买</span></button></div></div>'
   + '<div class="card"><h4>选规格</h4><div class="'+(way==="fruit"?"ft-list":"specs")+'">'+spec+'</div></div>'
   + '<div class="card why"><h4>为什么在这里买</h4>'
   +   '<div class="why-i"><b>1</b><span>买的是<strong>自己养了一个多月的猫</strong>做出来的那一批，腰封印着猫名、头像、喂养天数</span></div>'
   +   '<div class="why-i"><b>2</b><span>每批都能查<strong>产地和批次</strong>，批批正宗、可溯源</span></div>'
   +   '<div class="why-i"><b>3</b><span>可以<strong>送朋友、送同事</strong>：送出去的是“我家猫做的咖啡”，也能和同事合养合买</span></div></div>'
   + '<div class="card"><div class="row"><div><h4 style="margin:0">我的账本</h4><div class="muted">真实份额 '+fmt(S.ledger)+' g，距寄送门槛还差 '+fmt(Math.max(0,tgt()-S.ledger))+' g</div></div><button class="btn light sm" data-go="ledger">看账本</button></div></div>'
-  + '<div style="text-align:center;padding:4px 0 8px"><button class="linkbtn" data-go="admin">后台（演示入口）</button></div>'
-  + '</div><div class="orderAction"><button class="btn block red" id="goCheckout">'+(way==="fruit"?'买咖啡果 '+yuan(price)+' · 到账 '+Math.round(g)+' 颗金果':'预购 '+yuan(price)+' · 去下单')+'</button></div></div>';
+  + '<div style="text-align:center;padding:4px 0 8px"><button class="linkbtn demo-only" data-go="admin">后台（演示入口）</button></div>'
+  + '</div><div class="orderAction"><button class="btn block red" id="goCheckout">'+(way==="fruit"?'买金果 '+yuan(price)+' · 到账 '+Math.round(g)+' 颗金果':'预购 '+yuan(price)+' · 去下单')+'</button></div></div>';
 };
 
 /* ---------- 下单页（直接寄一袋） ---------- */
@@ -332,14 +371,14 @@ App.prototype.vOrders = function(){
   ensure(); var tab = this.ordTab||"all";
   var list = S.buys.slice().reverse().filter(function(o){ return tab==="all" || tabOf(o)===tab; });
   var rows = list.map(function(o){
-    var d = o.mode==="fruit" ? "买咖啡果 · "+Math.round(o.goldTotal)+" 颗金果" : o.mode==="redeem" ? "账本兑换 · "+o.grams+" g" : (o.gift?"送礼 · ":o.coop?"合买 · ":"")+"猫屎咖啡 "+o.grams+" g";
+    var d = o.mode==="fruit" ? "买金果 · "+Math.round(o.goldTotal)+" 颗金果" : o.mode==="redeem" ? "账本兑换 · "+o.grams+" g" : (o.gift?"送礼 · ":o.coop?"合买 · ":"")+"猫屎咖啡 "+o.grams+" g";
     return '<div class="orow" data-buy="'+o.id+'"><div class="orow-t"><b>'+d+'</b><span class="tag '+stCls(o)+'">'+stLabel(o)+'</span></div><div class="muted">订单 '+o.id+' · '+o.paidAt+(o.price?" · "+yuan(o.price):" · 免费兑换")+'</div></div>';
   }).join("");
   return '<div class="page content shopv">'+stdTopbar(this, "我的订单", "shop")
   + '<div class="scroll">'+noticeCard()
   + '<div class="otabs">'+OTABS.map(function(t){ return '<button data-otab="'+t[0]+'" class="'+(t[0]===tab?"on":"")+'">'+t[1]+'</button>'; }).join("")+'</div>'
-  + (rows?'<div class="card" style="padding:6px 16px">'+rows+'</div>':'<div class="card" style="text-align:center"><div class="muted">'+(S.buys.length?"这一类下没有订单":"还没有订单，去咖啡铺买咖啡果或直接预购一袋")+'</div><button class="btn sm" data-go="shop" style="margin-top:12px">去咖啡铺</button></div>')
-  + '<div style="text-align:center;padding:4px 0 8px"><button class="linkbtn" data-go="admin">后台（演示入口）</button></div>'
+  + (rows?'<div class="card" style="padding:6px 16px">'+rows+'</div>':'<div class="card" style="text-align:center"><div class="muted">'+(S.buys.length?"这一类下没有订单":"还没有订单，去咖啡铺买金果或预购一袋")+'</div><button class="btn sm" data-go="shop" style="margin-top:12px">去咖啡铺</button></div>')
+  + '<div style="text-align:center;padding:4px 0 8px"><button class="linkbtn demo-only" data-go="admin">后台（演示入口）</button></div>'
   + '</div></div>';
 };
 
@@ -411,7 +450,7 @@ App.prototype.vBuy = function(){
   var info = '<div class="card"><h4>订单信息</h4><div class="kv">'
     + '<span class="muted">商品</span><span>'+(o.mode==="fruit"?"咖啡果 "+Math.round(o.goldTotal)+" 颗（=熟豆 "+o.grams+" g）":"猫屎咖啡 "+o.grams+" g · 中度烘焙熟豆")+'</span>'
     + '<span class="muted">金额</span><span>'+(o.price?yuan(o.price)+"（演示支付，未扣款）":"账本份额兑换，免费")+'</span>'
-    + '<span class="muted">方式</span><span>'+(o.mode==="fruit"?"买咖啡果，自己喂":o.mode==="redeem"?"账本兑换":o.gift?"直接寄送 · 送 "+esc(o.name):o.coop?"合养合买（"+o.members.length+" 人，每人约 "+(Math.round(o.grams/o.members.length*10)/10)+" g）":"直接寄送")+'</span>'
+    + '<span class="muted">方式</span><span>'+(o.mode==="fruit"?"买金果，自己喂":o.mode==="redeem"?"账本兑换":o.gift?"直接寄送 · 送 "+esc(o.name):o.coop?"合养合买（"+o.members.length+" 人，每人约 "+(Math.round(o.grams/o.members.length*10)/10)+" g）":"直接寄送")+'</span>'
     + '<span class="muted">收货</span><span>'+(!o.shipReq?"申请寄送时填写":o.gift&&o.theirAddr?"由收礼人填写":o.gift?esc(o.name)+" · "+maskAddr(o.addr):esc(o.name)+" · "+esc(o.addr))+'</span>'
     + '<span class="muted">下单时间</span><span>'+o.paidAt+'</span></div></div>';
   var formed = o.pool==="formed";
@@ -450,6 +489,7 @@ App.prototype.vAdmin = function(){
   + '<div class="card"><div class="row"><h4 style="margin:0">第 '+rno()+' 期拼批</h4>'+(S.roundFormed?'<span class="tag ok">已成团</span>':'<span class="tag warn">拼批中</span>')+'</div>'
   + progressBar(S.roundHave, ROUND.need)+'<div class="muted" style="margin-top:6px">其中其他用户 '+others+' 单（演示数据），我的订单 '+S.buys.filter(function(o){ return o.pool!=="refunded"; }).length+' 单。</div>'
   + '<div class="demo-row"><button class="btn sm" id="aForm" '+(S.roundFormed?"disabled":"")+'>标记成团</button><button class="btn light sm" id="aFail">到期未成团，批量退款</button><button class="btn light sm" id="aNew">开启新一期</button></div></div>'
+  + (window.KX ? KX.adminCards() : '')
   + '<div class="card"><h4>订单（'+S.buys.length+'）</h4>'+(rows||'<div class="muted">还没有订单</div>')+'</div>'
   + '</div></div>';
 };
@@ -530,7 +570,7 @@ function bindShop(app){
   // 首页 / 账本：买咖啡果入口、金果喂食
   if(v==="home"){
     on("#buyFruitH", function(){ CCAudio.sfx("nav", 3); openFruitSheet(app); });
-    var gc = V.querySelector("#goldCherry"); if(gc) gc.onclick = function(){ if(S.stage!=="idle"){ CCAudio.sfx("error"); app.toast(S.stage==="digesting"?"它还在消化中，稍后再喂":"先收集它的产出吧"); return; } app.feed(gc, app.cat, false, true); };
+    var gc = V.querySelector("#goldCherry"); if(gc) gc.onclick = function(){ if(window.KX && !KX.goldCapOk(app)) return; if(S.stage!=="idle"){ CCAudio.sfx("error"); app.toast(S.stage==="digesting"?"它还在消化中，稍后再喂":"先收集它的产出吧"); return; } app.feed(gc, app.cat, false, true); };
   }
   if(v==="ledger"){ on("#buyFruitL", function(){ openFruitSheet(app, "更快攒满寄送门槛：1 颗金果 = 1 g 真实熟豆。"); }); }
   if(v==="shop"){
@@ -561,7 +601,8 @@ function bindShop(app){
       var sk = SKUS[c.sku], bad = "";
       if(c.who==="self" || c.who==="coop"){ if(!c.name.trim() || c.addr.trim().length<6 || (c.who==="self" && !c.phone.trim())) bad="地址信息不完整，请检查后再提交"; }
       if(c.who==="gift"){ if(!c.rName.trim()) bad="请填写收礼人的称呼"; else if(!c.theirAddr && (c.rAddr.trim().length<6 || !c.rPhone.trim())) bad="收礼人地址不完整，请检查后再提交"; else if(!c.msg.trim()) bad="写一句贺卡留言吧"; }
-      if(bad){ CCAudio.sfx("error"); app.toast(bad); return; }
+      if(window.KX) KX.clearBad(V);
+      if(bad){ CCAudio.sfx("error"); if(window.KX) KX.markBad(V, c.who==="gift" ? [[!c.rName.trim(),'[data-f="rName"]',"请填写收礼人的称呼"],[!c.theirAddr&&!c.rPhone.trim(),'[data-f="rPhone"]',"请填写 TA 的手机号"],[!c.theirAddr&&c.rAddr.trim().length<6,'[data-f="rAddr"]',"地址太短，请写到门牌号"],[c.rName.trim()&&!c.msg.trim(),"#giftMsg","写一句贺卡留言吧"]] : [[!c.name.trim(),'[data-f="name"]',"请填写收件人姓名"],[c.who==="self"&&!c.phone.trim(),'[data-f="phone"]',"请填写手机号"],[c.addr.trim().length<6,'[data-f="addr"]',"地址太短，请写到门牌号"]]); app.toast(bad); return; }
       payFlow(app, {title:"猫屎咖啡 "+sk.g+" g", sub:"第 "+rno()+" 期预购 · 满 "+ROUND.need+" 单成团", price:sk.price, rows:[["未成团","自动全额退款并通知你"]],
         onDone:function(){ var o = makeOrder(app, sk, c); app.buyId=o.id; app.go("buy"); CCAudio.sfx("level"); notify(app, S.roundFormed?"预购成功，本期已成团，开始备货":"预购成功，成团后 "+ROUND.shipDays+" 天内发货"); }});
     });
@@ -617,7 +658,7 @@ function bindShop(app){
     };
     on("#ubOpen", open); on("#ubBox", open);
     on("#ubClaim", function(){
-      if(o2.theirAddr){ var n=V.querySelector("#uName").value.trim(), a=V.querySelector("#uAddr").value.trim(); if(!n||a.length<6){ CCAudio.sfx("error"); app.toast("请把收货信息填完整"); return; } o2.addr=a; o2.name=n; o2.theirAddr=false; o2.claimed=true; save(); syncAll(app); }
+      if(o2.theirAddr){ var n=V.querySelector("#uName").value.trim(), a=V.querySelector("#uAddr").value.trim(); if(window.KX) KX.clearBad(V); if(!n||a.length<6){ CCAudio.sfx("error"); if(window.KX) KX.markBad(V, [[!n,"#uName","请填写姓名"],[a.length<6,"#uAddr","地址太短，请写到门牌号"]]); app.toast("请把收货信息填完整"); return; } o2.addr=a; o2.name=n; o2.theirAddr=false; o2.claimed=true; save(); syncAll(app); }
       CCAudio.sfx("credit"); app.unboxStage=2; app.render(); notify(app, "收礼人已领取礼物，物流会同步给送礼人"); });
     on("#ubFollow", function(){ CCAudio.sfx("share"); app.toast("演示：这里会进入收礼人的领养流程"); });
   }

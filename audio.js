@@ -287,6 +287,12 @@ S.jump=function(t){ var g=env(G.sfx,t,.008,.3,.3), o=osc("sine",250,t,t+.4); o.f
   var l=osc("sine",22,t,t+.4), lg=C.createGain(); lg.gain.value=26; l.connect(lg); lg.connect(o.frequency); o.connect(g); };
 S.thud=function(t){ var g=env(G.sfx,t,.003,.28,.1), o=osc("sine",120,t,t+.15); o.frequency.exponentialRampToValueAtTime(58,t+.1); o.connect(g); };
 S.sparkle=function(t){ for(var i=0;i<3;i++) bell(pick([93,98,103,105]),t+i*.06,.08,G.sfx,.8); };
+S.boop=function(t){ var g=env(G.sfx,t,.003,.3,.12), o=osc("sine",260,t,t+.16); o.frequency.exponentialRampToValueAtTime(620,t+.05); o.frequency.exponentialRampToValueAtTime(300,t+.13); o.connect(g); };
+S.swish=function(t){ var n=noiseSrc(t,.14), bp=filt("bandpass",1400,1.4), g=env(G.sfx,t,.02,.06,.09); bp.frequency.setValueAtTime(900,t); bp.frequency.exponentialRampToValueAtTime(2600,t+.1); chain(n,bp,g); };
+S.flutter=function(t){ for(var i=0;i<5;i++){ var s=t+i*.05, n=noiseSrc(s,.03), bp=filt("bandpass",rnd(1800,2600),2), g=env(G.sfx,s,.002,.07,.02); chain(n,bp,g); } };
+S.camera=function(t){ var n=noiseSrc(t,.05), hp=filt("highpass",2000), g=env(G.sfx,t,.001,.3,.03); chain(n,hp,g); var n2=noiseSrc(t+.08,.05), hp2=filt("highpass",1500), g2=env(G.sfx,t+.08,.001,.24,.04); chain(n2,hp2,g2); };
+S.doorbell=function(t){ bell(88,t,.3,G.sfx,1.2); bell(84,t+.32,.3,G.sfx,1.6); };
+S.pay=function(t){ bell(86,t,.22,G.sfx,.9); bell(93,t+.1,.22,G.sfx,1.2); bell(98,t+.2,.18,G.sfx,1.4); };
 
 /* 持续音：呼噜、烘焙嘶嘶声 */
 var loops={};
@@ -319,6 +325,7 @@ var lastPlay={};
 var MINGAP={wash:95,rub:110,chew:60,tap:40,land:30,crack:25,heart:200,gurgle:600};
 function sfxReady(){ return unlocked && pref.sfx && !hidden && C && C.state==="running"; }
 A.sfx=function(name,a){
+  A.lastSfx=performance.now();
   if(!sfxReady()) return; var f=S[name]; if(!f) return;
   var now=performance.now(), gap=MINGAP[name]||0; if(gap && lastPlay[name] && now-lastPlay[name]<gap) return; lastPlay[name]=now;
   var real=G.sfx, tmp=C.createGain(); tmp.gain.value=TRIM[name]||1; tmp.connect(real); G.sfx=tmp;

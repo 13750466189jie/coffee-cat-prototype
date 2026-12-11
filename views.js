@@ -19,7 +19,7 @@ const STEPS = [
 ];
 const LOGI = ["备货","印尼加工 / 烘焙","包装贴标","出口发出","国际运输","进口清关","国内配送","已签收"];
 function fresh(){
-  return {onboarded:false, coat:"classic", acc:"none", nest:"tree", name:"Kopi",
+  return {onboarded:false, coat:"cream", acc:"none", nest:"tree", name:"Kopi",
     cherries:12, gold:0, vledger:0, buys:[], notices:[], fedG:0, stage:"idle", fedAmount:0, batchNo:1,
     batches:[], ledger:0, bg:"origin", owned:{nest:[],bg:[],coat:[],acc:[]}, orders:[], coMembers:[], gifts:[], feeds:0, night:false, log:[]};
 }
@@ -125,7 +125,7 @@ class App {
     const coats = Object.keys(COATS);
     return '<div class="page content">'+this.statusbar(false)
     + '<div class="topbar"><span></span><div class="title">选一只你的咖啡猫</div><span></span></div>'
-    + '<div class="muted" style="text-align:center;margin-top:6px">原型是印尼的亚洲棕榈狸：白色面罩、身体斑纹、黑尾尖</div>'
+    + '<div class="muted" style="text-align:center;margin-top:6px">Kopi 的原型是印尼的亚洲棕榈狸，选一身你喜欢的毛色</div>'
     + '<div style="flex:1;display:flex;align-items:center;justify-content:center;position:relative">'
     + '<button class="iconbtn" id="prevC" style="position:absolute;left:18px;z-index:3">‹</button>'
     + '<div id="pickCat" style="width:250px;height:290px;transition:transform .4s"></div>'
@@ -154,7 +154,7 @@ class App {
     const pct = S.ledger/tgt();
     let extra = "";
     if(S.stage==="digesting"){
-      extra = '<div id="digBar" style="position:absolute;left:50%;top:'+(this.mode==="phone"?150:60)+'px;transform:translateX(-50%);z-index:12;background:rgba(255,253,248,.85);backdrop-filter:blur(8px);padding:10px 16px;border-radius:18px;box-shadow:0 6px 18px rgba(60,35,15,.12);width:220px"><div class="row" style="font-size:12px"><span>消化发酵中</span><span id="digPct">0%</span></div><div style="height:6px;background:#eadfce;border-radius:4px;margin-top:6px;overflow:hidden"><div id="digFill" style="height:100%;width:0;background:linear-gradient(90deg,#c98a4b,#c8372d);transition:width .3s"></div></div><div class="muted" style="margin-top:4px">演示加速 · 真实约 1–1.5 天</div></div>';
+      extra = '<div id="digBar" style="position:absolute;left:50%;top:'+(this.mode==="phone"?150:60)+'px;transform:translateX(-50%);z-index:12;background:rgba(255,253,248,.85);backdrop-filter:blur(8px);padding:10px 16px;border-radius:18px;box-shadow:0 6px 18px rgba(60,35,15,.12);width:220px"><div class="row" style="font-size:12px"><span>消化发酵中</span><span id="digPct">0%</span></div><div style="height:6px;background:#eadfce;border-radius:4px;margin-top:6px;overflow:hidden"><div id="digFill" style="height:100%;width:0;background:linear-gradient(90deg,#c98a4b,#c8372d);transition:width .3s"></div></div><div class="muted" style="margin-top:4px">演示加速 · 正式版默认约 '+((window.CFG&&CFG.digestHours)||3)+' 小时</div></div>';
     }
     if(S.stage==="ready"){
       extra = '<div id="poop" style="position:absolute;right:14%;bottom:27%;z-index:11;cursor:pointer;animation:popin .6s cubic-bezier(.2,1.2,.3,1)"><svg width="78" height="66" viewBox="0 0 78 66"><ellipse cx="39" cy="58" rx="30" ry="6" fill="rgba(60,35,15,.15)"/><path d="M14 50 Q10 36 24 34 Q22 22 36 22 Q44 12 54 22 Q68 24 64 36 Q72 44 62 52 Q40 60 14 50Z" fill="#7a5236"/><ellipse cx="30" cy="38" rx="5" ry="7" fill="#d8c39a" transform="rotate(-20 30 38)"/><ellipse cx="44" cy="42" rx="5" ry="7" fill="#e2cfa6" transform="rotate(15 44 42)"/><ellipse cx="52" cy="32" rx="4" ry="6" fill="#d8c39a" transform="rotate(30 52 32)"/></svg><div style="text-align:center;font-size:11px;background:#fffdf8;border-radius:10px;padding:2px 6px;margin-top:-4px;box-shadow:0 3px 8px rgba(60,35,15,.12)">点我收集</div></div>';
@@ -166,13 +166,14 @@ class App {
     + extra
     + '<div class="bubble" style="left:56%;top:'+(this.mode==="phone"?34:22)+'%"></div>'
     + '<div id="homeCat" style="position:absolute;left:50%;bottom:24%;transform:translateX(-50%);width:'+(this.mode==="phone"?230:250)+'px;height:'+(this.mode==="phone"?265:290)+'px;z-index:8"></div>'
-    + (S.onboarded && S.feeds===0 ? '<div class="hint" style="left:50%;bottom:24%;transform:translateX(-50%)"><span style="font-size:26px">👆</span><span>把咖啡果拖给它，或点一下</span></div>' : '')
+    + (S.onboarded && S.feeds===0 ? '<div class="hint hint-tray"><span style="font-size:20px">👆</span><span>把咖啡果拖给它，或点一下果子</span></div>' : '')
     + '<div class="tray" style="'+(this.mode==="desktop"?"bottom:26px":"")+'">'
     + '<div style="position:relative"><div class="cherry '+(canFeed?"":"gone")+(S.cherries>0?"":" empty")+'" id="cherry">'+cherrySVG(58)+'<span class="feedcount">'+S.cherries+'</span></div></div>'
     + (S.gold>0?'<div style="position:relative"><div class="cherry gold '+(canFeed?"":"gone")+'" id="goldCherry">'+cherrySVG(58)+'<span class="feedcount gcount">'+Math.floor(S.gold)+'</span></div></div>':'')
-    + (S.batches.length? '<button class="btn light sm" data-go="process" style="align-self:center">去处理工艺 · '+S.batches.length+'</button>':'')
-    + (S.ledger>=tgt() ? '<button class="btn red sm" data-go="ship" style="align-self:center">可寄送真咖啡</button>':'')
-    + '<button class="btn red sm shopchip" id="buyFruitH" style="align-self:center">买咖啡果</button>'
+    + (S.ledger>=tgt() ? '<button class="btn red sm" data-go="ship" style="align-self:center">可寄送真咖啡</button>'
+       : S.batches.length ? '<button class="btn light sm" data-go="process" style="align-self:center">去处理工艺 · '+S.batches.length+'</button>'
+       : '<button class="btn red sm shopchip" id="buyFruitH" style="align-self:center">买金果</button>')
+    + '<button class="btn light sm moreBtn" id="moreBtn" aria-label="更多玩法" style="align-self:center;padding:0 14px">更多</button>'
     + '</div></div>';
   }
 
@@ -309,7 +310,7 @@ class App {
     + '<div style="height:10px;border-radius:6px;background:#f0e5d5;margin-top:14px;overflow:hidden"><div style="height:100%;width:'+(pct*100)+'%;background:linear-gradient(90deg,#c98a4b,#c8372d);transition:width .8s"></div></div>'
     + '<div class="row" style="margin-top:8px"><span class="muted">'+(S.ledger>=tgt()?"已达到寄送门槛":"距离下一袋还差 "+fmt(tgt()-S.ledger)+" g")+'</span><span class="muted">工艺中 '+inProc+' g 鲜果</span></div>'
     + '<div style="display:flex;gap:8px;margin-top:14px"><button class="btn block '+(S.ledger>=tgt()?"":"light")+'" id="shipBtn" '+(S.ledger>=tgt()?"":"disabled")+'>'+(S.ledger>=tgt()?"申请寄送真咖啡":"继续累计")+'</button><button class="btn light" data-go="gift">作为礼物</button></div></div>'
-    + '<div class="card fruitcard"><div class="row" style="align-items:flex-start"><div><h4 style="margin:0">买咖啡果，更快攒满</h4><div class="muted">100 颗金果 = 100 g 熟豆，¥329；付款当天喂满，不用等。只靠免费果攒不出真实咖啡。</div></div><button class="btn red sm" id="buyFruitL">买咖啡果</button></div><div class="muted" style="margin-top:8px">虚拟克数（普通果）：'+fmt(S.vledger||0)+' g，仅用于养成展示。'+(S.gold>0?' 金果余 '+Math.floor(S.gold)+' 颗。':'')+'</div></div>'
+    + '<div class="card fruitcard"><div class="row" style="align-items:flex-start"><div><h4 style="margin:0">买金果，更快攒满</h4><div class="muted">100 颗金果 = 100 g 熟豆，¥329；付款当天喂满，不用等。只靠免费果攒不出真实咖啡。</div></div><button class="btn red sm" id="buyFruitL">买金果</button></div><div class="muted" style="margin-top:8px">虚拟克数（普通果）：'+fmt(S.vledger||0)+' g，仅用于养成展示。'+(S.gold>0?' 金果余 '+Math.floor(S.gold)+' 颗。':'')+'</div></div>'
     + '<div class="card"><h4>换算过程</h4>'+fun+'<div class="muted">按调研估算：鲜果→生豆约 16–20%（普通咖啡数据替代），中烘失重约 15–17%，分拣再损失约 5–10%，综合每 100 g 鲜果约得 12–16 g 熟豆。演示取 14.5%。<b>需供应商实测校准。</b></div></div>'
     + ((S.buys||[]).length?'<div class="card"><div class="row"><div><h4 style="margin:0">我的订单</h4><div class="muted">共 '+S.buys.length+' 单，含买果、寄送、送礼</div></div><button class="btn light sm" data-go="orders">查看</button></div></div>':'')
     + '<div class="card"><h4>最近记录</h4>'+logs+'</div>'
@@ -342,15 +343,7 @@ class App {
     + '<div class="card"><div class="row"><div><h4 style="margin:0">扫包装上的溯源码</h4><div class="muted">收到包裹后，扫腰封上的码查看这一袋的批次</div></div><button class="btn light sm" id="traceScan">扫码（演示）</button></div></div>'
     + ((S.buys||[]).length ? (b=>'<div class="card" style="cursor:pointer" id="traceBuy" data-buyid="'+b.id+'"><div class="row"><h4 style="margin:0">最近预购 '+b.id+'</h4><span class="tag warn">'+SHOPX.stLabel(b)+'</span></div><div class="muted" style="margin-top:6px">'+b.grams+' g · 批次 '+b.batch+' · 点击查看订单与物流</div></div>')(S.buys[S.buys.length-1]) : '')
     + (last ? '<div class="card" style="cursor:pointer" data-order="'+last.id+'"><div class="row"><h4 style="margin:0">最近订单 '+last.id+'</h4><span class="tag '+(last.status==="done"?"ok":"warn")+'">'+(last.status==="done"?"已收货":LOGI[last.step])+'</span></div>'+this.logiLine(last)+'<div class="muted" style="margin-top:8px">点击查看物流详情</div></div>' : '<div class="card"><div class="muted">还没有寄送订单。达到门槛后申请寄送，这里会显示物流。</div></div>')
-    + '<div class="card"><h4>批次档案 · KL-2026-ID-'+(last?last.id.slice(-3):"001")+'</h4>'
-    + '<div style="display:grid;grid-template-columns:90px 1fr;row-gap:8px;font-size:13px">'
-    + '<span class="muted">产地</span><span>印度尼西亚（具体岛屿以供应商为准）</span>'
-    + '<span class="muted">来源方式</span><span>待供应商确认 <span class="tag warn">如实标注</span></span>'
-    + '<span class="muted">真实动物</span><span>亚洲棕榈狸（麝香猫）</span>'
-    + '<span class="muted">工艺记录</span><span>收集 / 清洗 / 晾晒 / 脱壳 / 分拣 / 烘焙（日期以实际批次为准）</span>'
-    + '<span class="muted">检测认证</span><span>如有则展示</span>'
-    + '<span class="muted">进口合规</span><span>以实际合规路径为准</span>'
-    + '</div><div class="muted" style="margin-top:10px">来源以供应商提供的单证和批次档案为准，每一批都可查产地与批次，批批正宗、可溯源。</div></div>'
+    + (window.KX ? KX.traceCard(last) : '')
     + '<div class="card"><h4>我的工艺批次</h4>'+(S.log.filter(l=>l.k==="batch").map(l=>'<div class="row" style="padding:6px 0;font-size:13px"><span>'+l.t+'</span><span class="muted">'+l.d+'</span></div>').join("")||'<div class="muted">完成一批工艺后会显示在这里</div>')+'</div>'
     + '</div></div>';
   }

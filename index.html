@@ -25,7 +25,7 @@
   <p>高保真可点击原型 · 推荐方案讨论用</p>
   <div class="launch-cards">
     <button class="launch-card" id="goPhone"><div class="launch-ico"><div class="mini-phone"></div></div><h3>手机端</h3><span>首次进入引导、喂食、工艺、账本、寄送、溯源物流、合养礼赠，以及灵动岛状态。</span></button>
-    <button class="launch-card" id="goDesk"><div class="launch-ico"><div class="mini-desk"><div class="bar"></div></div></div><h3>电脑端</h3><span>桌面悬浮猫 + 客户端窗口，与手机端共用同一份进度。</span></button>
+    <button class="launch-card" id="goDesk" style="display:none"><div class="launch-ico"><div class="mini-desk"><div class="bar"></div></div></div><h3>电脑端</h3><span>桌面悬浮猫 + 客户端窗口，与手机端共用同一份进度。</span></button>
   </div>
   <button class="chip" id="resetBtn">重置演示进度</button>
 </div>
@@ -35,8 +35,8 @@
   <div class="side-panel">
     <h2 class="serif">手机端原型</h2>
     <div class="card"><b>怎么体验</b><br>· 点「开始」→ 选猫 → 起名 → 把咖啡果拖给猫或点一下<br>· 在猫身上滑动可以抚摸，连续点击会让它躲闪<br>· 消化完成后点产出物收集，去「工艺」逐环节处理<br>· 账本达到门槛后可申请寄送，在溯源里推进物流并确认收货</div>
-    <div class="card"><b>说明</b><br>门槛 50 g、每次投喂 25 g 鲜果、换算 14.5% 均为<b>演示值</b>；换算来自调研估算（每 100 g 鲜果约 12–16 g 熟豆），需供应商实测。</div>
-    <div class="chips"><button class="chip" id="pAdd">账本 +15 g（演示）</button><button class="chip" id="pHome">返回选择</button><button class="chip" id="pDesk">切换到电脑端</button></div>
+    <div class="card"><b>说明</b><br>门槛 100 g（一袋）、每次投喂 25 g 鲜果、消化 7 秒（正式版默认约 3 小时）、换算 14.5% 均为<b>演示值</b>；换算来自调研估算（每 100 g 鲜果约 12–16 g 熟豆），需供应商实测。</div>
+    <div class="chips"><button class="chip" id="pAdd">账本 +15 g（演示）</button><button class="chip" id="pHome">返回选择</button><button class="chip" id="pDesk" style="display:none">切换到电脑端</button><button class="chip" id="pAdmin">后台（演示）</button></div><div class="card netcard"><b>演示：网络状态</b><div class="netsel" id="netSel"><button data-net="ok" class="on">正常</button><button data-net="slow">慢网</button><button data-net="offline">断网</button><button data-net="error">服务出错</button></div><div class="muted" style="font-size:12px;margin-top:6px">切换后进入数据页（账本、订单、溯源等）可查看加载、出错与重试</div></div>
   </div>
 </div>
 
@@ -65,6 +65,7 @@
 <script src="actions.js"></script>
 <script src="gallery.js"></script>
 <script src="shop.js"></script>
+<script src="kopi.js"></script>
 <script src="main.js"></script>
 </body>
 </html>

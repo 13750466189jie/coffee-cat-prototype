@@ -97,7 +97,7 @@ $("#pHome").onclick=()=>show("launch");
 $("#pDesk").onclick=()=>show("desk");
 $("#pAdd").onclick=()=>{ S.ledger+=15; save(); syncAll(); };
 $("#resetBtn").onclick=()=>{ resetAll(); APPS.forEach(a=>{a.view="splash"; a.render();}); };
-new Cat($("#launchCat"), {coat:"classic"});
+new Cat($("#launchCat"), {coat:"cream"});
 CCAudio.mountPill($("#launcher"), "fixedtr");
 const h = location.hash.replace("#","");
 show(["phone","desk"].includes(h)?h:"launch");

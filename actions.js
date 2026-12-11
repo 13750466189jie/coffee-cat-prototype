@@ -37,7 +37,7 @@ App.prototype.after = function(){
     if(S.stage==="ready"){
       const p = V.querySelector("#poop"); if(p) p.onclick=()=>this.collect(p);
     }
-    V.querySelector("#nightBtn").onclick=()=>{ S.night=!S.night; save(); CCAudio.sfx(S.night?"night":"day"); FX.tint(this.root, S.night?"#0e1830":"#fff1cf"); syncAll(); };
+    V.querySelector("#nightBtn").onclick=()=>{ if(window.KX) KX.xfade(this); else FX.tint(this.root, S.night?"#fff1cf":"#0e1830"); S.night=!S.night; save(); CCAudio.sfx(S.night?"night":"day"); syncAll(); };
     V.querySelector("#styleBtn").onclick=()=>this.go("style");
     V.querySelector("#ringBtn").onclick=()=>this.go("ledger");
     const ch = V.querySelector("#cherry");
@@ -49,12 +49,12 @@ App.prototype.after = function(){
         const catR = V.querySelector("#homeCat").getBoundingClientRect();
         const over = e.clientX>catR.left && e.clientX<catR.right && e.clientY>catR.top && e.clientY<catR.bottom;
         c.t.ear=0;
-        if(!moved || over){ this.feed(ch, c); } else { ch.style.transform=""; }
+        if(!moved || over){ this.feed(ch, c); } else { ch.style.transition="transform .45s cubic-bezier(.34,1.56,.64,1)"; ch.style.transform=""; CCAudio.sfx("error"); c.hungryLook(); this.say("拖到我嘴边呀"); if(navigator.vibrate) try{navigator.vibrate(12);}catch(_){} }
       });
     }
   }
   if(v==="process"){
-    const pc = V.querySelector("#procCat") || V.querySelector("#procCatEmpty"); if(pc) new Cat(pc, {coat:S.coat, acc:S.acc});
+    const pc = V.querySelector("#procCat") || V.querySelector("#procCatEmpty"); if(pc){ this.procCat = new Cat(pc, {coat:S.coat, acc:S.acc, anyZone:true}); }
     const b = S.batches[0]; if(!b) return;
     const area = V.querySelector("#procArea"); const k = STEPS[b.step].k;
     const done = ()=>{ CCAudio.sfx("step"); this.nextStep(); };
@@ -111,7 +111,7 @@ App.prototype.after = function(){
   }
   if(v==="ship" || v==="gift"){
     V.querySelector("#submitShip").onclick=()=>{
-      const name=V.querySelector("#rName").value.trim(), phone=V.querySelector("#rPhone").value.trim(), addr=V.querySelector("#rAddr").value.trim();
+      const gv=id=>{ const e=V.querySelector(id); return e?e.value.trim():""; }; const name=gv("#rName"), phone=gv("#rPhone"), addr=gv("#rAddr");
       if(!name||!phone||addr.length<6){ CCAudio.sfx("error"); this.toast("地址信息不完整，请检查后再提交"); return; }
       if(S.ledger<tgt()){ this.toast("还没有达到寄送门槛"); return; }
       const gift = v==="gift"; const msgEl=V.querySelector("#rMsg");

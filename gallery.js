@@ -25,9 +25,9 @@ var META = {
     lantern:{desc:"节日限定：夜空下挂起一串串红灯笼，暖光映着月色。", chips:["节日限定","灯笼"], price:12}
   },
   coat:{
-    classic:{desc:"最接近野外棕榈狸的灰棕色：白面罩、身上的斑纹、黑色尾尖。", chips:["原型配色"], price:0},
-    cream:{desc:"暖调的奶咖色毛发，像刚打好奶泡的一杯拿铁。", chips:["暖调"], price:0},
-    charcoal:{desc:"深灰墨色，夜里更有气质，白色面罩格外清晰。", chips:["深色系"], price:12},
+    classic:{desc:"灰棕色毛发配琥珀色眼睛，沉稳耐看。", chips:["灰棕"], price:0},
+    cream:{desc:"Kopi 的原生配色：奶咖色毛发、绿色眼睛，像刚打好奶泡的一杯拿铁。", chips:["默认","暖调"], price:0},
+    charcoal:{desc:"深灰墨色配金色眼睛，夜里更有气质。", chips:["深色系"], price:12},
     cinnamon:{desc:"肉桂般的暖红棕，像刚烘好的一锅中度烘焙豆。", chips:["暖红棕"], price:12}
   },
   acc:{
@@ -211,6 +211,7 @@ App.prototype.mountGallery = function(){
   function apply(k, bought){
     S[KEYOF[tab]] = k; save(); syncAll(self);
     info(false); celebrate();
+    if(tab==="coat"||tab==="acc"){ var sc = catsBy[cur]; if(sc){ if(tab==="coat") sc.setCoat(k); var fast = window.__ccLastSpin && Date.now()-window.__ccLastSpin<30000; window.__ccLastSpin = Date.now(); setTimeout(function(){ sc.spinShow(fast); }, 250); } }
   }
   function act(){
     var k = items[cur];
