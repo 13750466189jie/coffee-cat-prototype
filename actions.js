@@ -117,7 +117,7 @@ App.prototype.after = function(){
       const gift = v==="gift"; const msgEl=V.querySelector("#rMsg");
       S.ledger -= TH;
       const id = "CC"+String(Date.now()).slice(-6);
-      const o = {id, grams:TH, gift, name, phone, addr, msg: msgEl?msgEl.value:"", step:0, status:"shipping", times:[nowStr()]};
+      const o = {id, grams:TH, gift, name, phone, addr, msg: msgEl?msgEl.value:"", step:0, status:"shipping", times:[nowStr()], personal:this.shipPersonal!==false, catName:S.name, coat:S.coat, days:SHOPX.days(), batch:SHOPX.ROUND.batch, bagNo:String(40+S.orders.length+1).padStart(4,"0"), from:"陈先生"};
       S.orders.push(o); if(gift) S.gifts.push({to:name, d:nowStr()}); CCAudio.sfx(gift?"gift":"ship");
       logIt("申请寄送 "+TH+" g"+(gift?"（礼赠）":""), nowStr());
       save(); this.orderId=id; syncAll(this); this.go("order"); this.toast("已提交，开始备货");
@@ -130,7 +130,7 @@ App.prototype.after = function(){
     const rb=V.querySelector("#reportBtn"); if(rb) rb.onclick=()=>{ o.reported=true; save(); this.render(); };
   }
   if(v==="social"){
-    const ib=V.querySelector("#inviteBtn"); if(ib) ib.onclick=()=>{ CCAudio.sfx("share"); { const c=FX.center(ib); FX.burst(this.root, FX.local(this.root,c.x,c.y).x, FX.local(this.root,c.x,c.y).y, ["#f2a0a0","#ffd36b","#e46a5a"],12,60); } const names=[{n:"阿哲",c:"charcoal"},{n:"Mia",c:"cream"}]; S.coMembers.push(names[S.coMembers.length]); logIt(S.coMembers[S.coMembers.length-1].n+" 加入合养"); save(); syncAll(this); this.render(); this.toast("已邀请好友加入合养（演示）"); };
+    const ibs=[V.querySelector("#inviteBtn"),V.querySelector("#inviteBtn2")].filter(Boolean); const ib=ibs[0]; const inv=()=>{ CCAudio.sfx("share"); { const c=FX.center(ib); FX.burst(this.root, FX.local(this.root,c.x,c.y).x, FX.local(this.root,c.x,c.y).y, ["#f2a0a0","#ffd36b","#e46a5a"],12,60); } const names=[{n:"阿哲",c:"charcoal"},{n:"Mia",c:"cream"},{n:"小林",c:"cinnamon"},{n:"Ken",c:"classic"}]; if(S.coMembers.length>=4) return; S.coMembers.push(names[S.coMembers.length]); logIt(S.coMembers[S.coMembers.length-1].n+" 加入合养"); save(); syncAll(this); this.render(); this.toast("已邀请好友加入合养（演示）"); }; ibs.forEach(b=>b.onclick=inv);
     const ff=V.querySelector("#friendFeed"); if(ff) ff.onclick=()=>{ if(S.stage!=="idle"){ CCAudio.sfx("error"); this.toast("它正在消化或有产出待处理"); return; } this.feedByFriend(); };
     const gb=V.querySelector("#giftBtn"); if(gb && S.ledger>=TH) gb.onclick=()=>{ CCAudio.sfx("share"); this.go("gift"); };
   }

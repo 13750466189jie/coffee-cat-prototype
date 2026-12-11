@@ -365,10 +365,10 @@ window.addEventListener("pageshow",function(){ if(document.hidden===false){ onVi
 
 /* 通用按钮点击音（有专属音效的元素在 SKIP 里） */
 var SEL="button,.btn,.navi,.iconbtn,.chip,.launch-card,.sitem,.coatPick,.accPick,.nestPick,[data-go],[data-order]";
-var SKIP="#cherry,#poop,#collectPile,#packBtn,#nightBtn,#inviteBtn,#giftBtn,#submitShip,#confirmRecv,#logiNext,#autoBtn,#friendFeed,.apill button,#galAct,#gmOk,#startBtn,#pickOk,#nameOk,#floatMenu button";
+var SKIP="#cherry,#poop,#collectPile,#packBtn,#nightBtn,#inviteBtn,#inviteBtn2,#coInvite,#bNext,#bRecv,#ubOpen,#ubBox,#ubClaim,#dForm,#giftBtn,#submitShip,#confirmRecv,#logiNext,#autoBtn,#friendFeed,.apill button,#galAct,#gmOk,#startBtn,#pickOk,#nameOk,#floatMenu button";
 document.addEventListener("pointerdown",function(e){
   if(!sfxReady()) return; var el=e.target.closest&&e.target.closest(SEL); if(!el) return; if(el.matches(SKIP)||el.closest(SKIP)) return;
-  if(el.classList.contains("navi")){ var ks=["home","process","ledger","trace","social"]; A.sfx("nav",ks.indexOf(el.dataset.v)); } else A.sfx("tap");
+  if(el.classList.contains("navi")){ var ks=["home","process","ledger","shop","trace","social"]; A.sfx("nav",ks.indexOf(el.dataset.v)); } else A.sfx("tap");
 },true);
 
 /* ================= 开关（音乐 / 音效 分开） ================= */

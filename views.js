@@ -31,10 +31,11 @@ const IC = {
   book:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h11"/></svg>',
   trace:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-6-5.2-6-10a6 6 0 0 1 12 0c0 4.8-6 10-6 10z"/><circle cx="12" cy="11" r="2.2"/></svg>',
   social:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.4"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><path d="M15 14.5c2.8 0 5 2.2 5 5"/></svg>',
+  shop:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 8h14l-1.1 11a1.5 1.5 0 0 1-1.5 1.4H7.6a1.5 1.5 0 0 1-1.5-1.4z"/><path d="M8.5 8V6.5a3.5 3.5 0 0 1 7 0V8"/></svg>',
   back:'<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>',
   gear:'<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 0 0-.1-1.2l2-1.5-2-3.4-2.3 1a7 7 0 0 0-2-1.2L14.2 3h-4l-.4 2.7a7 7 0 0 0-2 1.2l-2.3-1-2 3.4 2 1.5A7 7 0 0 0 5 12c0 .4 0 .8.1 1.2l-2 1.5 2 3.4 2.3-1a7 7 0 0 0 2 1.2l.4 2.7h4l.4-2.7a7 7 0 0 0 2-1.2l2.3 1 2-3.4-2-1.5c.1-.4.1-.8.1-1.2z"/></svg>'
 };
-const NAVS = [["home","猫窝",IC.home],["process","工艺",IC.proc],["ledger","账本",IC.book],["trace","溯源",IC.trace],["social","合养",IC.social]];
+const NAVS = [["home","猫窝",IC.home],["process","工艺",IC.proc],["ledger","账本",IC.book],["shop","咖啡铺",IC.shop],["trace","溯源",IC.trace],["social","合养",IC.social]];
 
 function esc(s){ return String(s).replace(/[&<>"]/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); }
 function fmt(n){ return (Math.round(n*10)/10).toFixed(1); }
@@ -56,10 +57,10 @@ class App {
   go(v){ this.view = v; this.render(); }
   nav(){
     if(!this.navEl) return;
-    const show = S.onboarded && !["splash","pick","name"].includes(this.view);
+    const show = S.onboarded && !["splash","pick","name","unbox"].includes(this.view);
     this.navEl.style.display = show ? "flex" : "none";
     const cur = this.view;
-    this.navEl.innerHTML = NAVS.map(n=>'<button class="navi '+(cur===n[0] || (n[0]==="trace"&&cur==="order") || (n[0]==="ledger"&&cur==="ship") ?"on":"")+'" data-v="'+n[0]+'">'+n[2]+'<span>'+n[1]+'</span></button>').join("");
+    this.navEl.innerHTML = NAVS.map(n=>'<button class="navi '+(cur===n[0] || (n[0]==="trace"&&cur==="order") || (n[0]==="ledger"&&cur==="ship") || (n[0]==="shop"&&(cur==="checkout"||cur==="buy")) ?"on":"")+'" data-v="'+n[0]+'">'+n[2]+'<span>'+n[1]+'</span></button>').join("");
     this.navEl.querySelectorAll(".navi").forEach(b=>b.onclick=()=>this.go(b.dataset.v));
     if(this._navCur!==cur){ this._navCur=cur; const on=this.navEl.querySelector(".navi.on"); if(on) on.classList.add("pop"); }   // 切换标签时图标弹一下
   }
@@ -80,6 +81,10 @@ class App {
     else if(v==="social") html = this.vSocial();
     else if(v==="gift") html = this.vGift();
     else if(v==="style") html = this.vStyle();
+    else if(v==="shop") html = this.vShop();
+    else if(v==="checkout") html = this.vCheckout();
+    else if(v==="buy") html = this.vBuy();
+    else if(v==="unbox") html = this.vUnbox();
     const changed = this._lastView!==v; this._lastView = v;
     this.views.innerHTML = '<div class="view active'+(changed?" enter":"")+'">'+html+'</div>';
     this.nav();
@@ -161,6 +166,7 @@ class App {
     + '<div style="position:relative"><div class="cherry '+(canFeed&&S.cherries>0?"":"gone")+'" id="cherry">'+cherrySVG(58)+'<span class="feedcount">'+S.cherries+'</span></div></div>'
     + (S.batches.length? '<button class="btn light sm" data-go="process" style="align-self:center">去处理工艺 · '+S.batches.length+'</button>':'')
     + (S.ledger>=TH && !S.orders.some(o=>o.status!=="done") ? '<button class="btn red sm" data-go="ship" style="align-self:center">可寄送真咖啡</button>':'')
+    + '<button class="btn light sm shopchip" data-go="shop" style="align-self:center">'+IC.shop+'直接买一袋</button>'
     + '</div></div>';
   }
 
@@ -297,6 +303,7 @@ class App {
     + '<div style="height:10px;border-radius:6px;background:#f0e5d5;margin-top:14px;overflow:hidden"><div style="height:100%;width:'+(pct*100)+'%;background:linear-gradient(90deg,#c98a4b,#c8372d);transition:width .8s"></div></div>'
     + '<div class="row" style="margin-top:8px"><span class="muted">'+(S.ledger>=TH?"已达到寄送门槛":"距离下一袋还差 "+fmt(TH-S.ledger)+" g")+'</span><span class="muted">工艺中 '+inProc+' g 鲜果</span></div>'
     + '<div style="display:flex;gap:8px;margin-top:14px"><button class="btn block '+(S.ledger>=TH?"":"light")+'" id="shipBtn" '+(S.ledger>=TH?"":"disabled")+'>'+(S.ledger>=TH?"申请寄送真咖啡":"继续累计")+'</button><button class="btn light" data-go="gift">作为礼物</button></div></div>'
+    + '<div class="card"><div class="row"><div><h4 style="margin:0">想马上喝到？</h4><div class="muted">去咖啡铺直接预购一袋，100 g ¥329 起，满 30 单成团发货</div></div><button class="btn light sm" id="ledgerShop">去咖啡铺</button></div></div>'
     + '<div class="card"><h4>换算过程</h4>'+fun+'<div class="muted">按调研估算：鲜果→生豆约 16–20%（普通咖啡数据替代），中烘失重约 15–17%，分拣再损失约 5–10%，综合每 100 g 鲜果约得 12–16 g 熟豆。演示取 14.5%。<b>需供应商实测校准。</b></div></div>'
     + (orders?'<div class="card"><h4>寄送记录</h4>'+orders+'</div>':'')
     + '<div class="card"><h4>最近记录</h4>'+logs+'</div>'
@@ -309,11 +316,13 @@ class App {
     return '<div class="page content">'+this.statusbar(false)+'<div class="topbar" style="'+(this.mode==="desktop"?"padding-top:18px":"")+'"><button class="iconbtn" data-go="ledger">'+IC.back+'</button><div class="title">'+(gift?"把咖啡送给 TA":"申请寄送")+'</div><span></span></div><div class="scroll">'
     + '<div class="card"><div class="row"><div><div style="font-weight:700;font-size:16px">猫屎咖啡 · 烘焙熟豆</div><div class="muted">'+TH+' g / 袋 · 中度烘焙（演示）</div></div><div style="font-size:40px">🎁</div></div>'
     + '<div class="muted" style="margin-top:8px">将从可用熟豆中扣除 '+TH+' g，当前 '+fmt(S.ledger)+' g。第三方资料称烘焙熟豆比生豆更适合寄递入境，具体以海关和物流确认为准。</div></div>'
+    + (window.SHOPX ? SHOPX.pkgCard(this, this.shipPersonal!==false, TH, true) : '')
     + '<div class="card"><h4>'+(gift?"收礼人信息":"收货地址")+'</h4>'
     + '<input class="inp" id="rName" placeholder="收件人姓名" value="'+(gift?"林小姐":"陈先生")+'" style="'+INP+'"/>'
     + '<input class="inp" id="rPhone" placeholder="手机号" value="138****6688" style="'+INP+'"/>'
     + '<input class="inp" id="rAddr" placeholder="详细地址" value="'+(gift?"上海市徐汇区××路 88 号":"广东省广州市天河区××路 1 号")+'" style="'+INP+'"/>'
-    + (gift?'<textarea id="rMsg" placeholder="写一句留言" style="'+INP+'height:70px;padding-top:10px">愿你每天都有一只小猫陪着 ☕</textarea>':'')
+    + (gift?'<div class="tpls" style="margin-bottom:8px">'+SHOPX.TPLS.map((t,i)=>'<button data-stpl="'+i+'" class="'+(i===0?"on":"")+'">'+t.n+'</button>').join("")+'</div>':'')
+    + (gift?'<textarea id="rMsg" placeholder="写一句留言" style="'+INP+'height:70px;padding-top:10px">'+SHOPX.TPLS[0].t+'</textarea>':'')
     + '<div class="muted">提交时会检查地址是否完整；发货前会再次核对。</div></div>'
     + '<div class="card"><h4>寄送前确认</h4><div class="muted">来源方式、批次信息将在溯源页如实展示；如遇库存不足，会告知预计时间，不会用其他咖啡替代。</div></div>'
     + '</div><div class="orderAction"><button class="btn block" id="submitShip">确认'+(gift?"送出":"寄送")+'</button></div></div>';
@@ -324,6 +333,7 @@ class App {
     const last = S.orders[S.orders.length-1];
     const batches = S.batchesDone || [];
     return '<div class="page content">'+this.statusbar(false)+'<div class="topbar" style="'+(this.mode==="desktop"?"padding-top:18px":"")+'"><div class="title">溯源与物流</div><span></span></div><div class="scroll">'
+    + ((S.buys||[]).length ? (b=>'<div class="card" style="cursor:pointer" id="traceBuy" data-buyid="'+b.id+'"><div class="row"><h4 style="margin:0">最近预购 '+b.id+'</h4><span class="tag warn">'+(b.pool==="pending"?"已支付 · 待成团":b.pool==="refunded"?"已退款":b.status==="done"?"已完成":"已成团")+'</span></div><div class="muted" style="margin-top:6px">'+b.grams+' g · 批次 '+b.batch+' · 点击查看订单与物流</div></div>')(S.buys[S.buys.length-1]) : '')
     + (last ? '<div class="card" style="cursor:pointer" data-order="'+last.id+'"><div class="row"><h4 style="margin:0">最近订单 '+last.id+'</h4><span class="tag '+(last.status==="done"?"ok":"warn")+'">'+(last.status==="done"?"已收货":LOGI[last.step])+'</span></div>'+this.logiLine(last)+'<div class="muted" style="margin-top:8px">点击查看物流详情</div></div>' : '<div class="card"><div class="muted">还没有寄送订单。达到门槛后申请寄送，这里会显示物流。</div></div>')
     + '<div class="card"><h4>批次档案 · KL-2026-ID-'+(last?last.id.slice(-3):"001")+'</h4>'
     + '<div style="display:grid;grid-template-columns:90px 1fr;row-gap:8px;font-size:13px">'
@@ -333,7 +343,7 @@ class App {
     + '<span class="muted">工艺记录</span><span>收集 / 清洗 / 晾晒 / 脱壳 / 分拣 / 烘焙（日期以实际批次为准）</span>'
     + '<span class="muted">检测认证</span><span>如有则展示</span>'
     + '<span class="muted">进口合规</span><span>以实际合规路径为准</span>'
-    + '</div><div class="muted" style="margin-top:10px">调研提示：笼养与野生无法用化学检测区分，只能靠供应链文件核实，因此来源方式需要供应商提供可核验依据。</div></div>'
+    + '</div><div class="muted" style="margin-top:10px">来源以供应商提供的单证和批次档案为准，每一批都可查产地与批次，批批正宗、可溯源。</div></div>'
     + '<div class="card"><h4>我的工艺批次</h4>'+(S.log.filter(l=>l.k==="batch").map(l=>'<div class="row" style="padding:6px 0;font-size:13px"><span>'+l.t+'</span><span class="muted">'+l.d+'</span></div>').join("")||'<div class="muted">完成一批工艺后会显示在这里</div>')+'</div>'
     + '</div></div>';
   }
@@ -357,6 +367,7 @@ class App {
     }
     return '<div class="page content">'+this.statusbar(false)+'<div class="topbar" style="'+(this.mode==="desktop"?"padding-top:18px":"")+'"><button class="iconbtn" data-go="trace">'+IC.back+'</button><div class="title">订单 '+o.id+'</div><span class="tag '+(o.status==="done"?"ok":"warn")+'">'+(o.status==="done"?"已完成":LOGI[o.step])+'</span></div><div class="scroll">'
     + '<div class="card"><div class="row"><div><div style="font-weight:700">'+o.grams+' g 烘焙熟豆 · '+(o.gift?"礼赠":"自用")+'</div><div class="muted">收件：'+esc(o.name)+' · '+esc(o.addr)+'</div>'+(o.msg?'<div class="muted">留言：'+esc(o.msg)+'</div>':'')+'</div><div style="font-size:34px">📦</div></div></div>'
+    + (o.gift?'<div class="card"><div class="row"><div><h4 style="margin:0">礼物页面</h4><div class="muted">TA 会收到一个拆礼物页面，带贺卡和专属包装</div></div><button class="btn light sm" id="previewUnbox">预览</button></div></div>':'')
     + '<div class="card"><h4>物流追踪</h4>'+tl+'<div class="muted" style="margin-top:10px">承运商与运单号以实际物流方案为准。物流节点为示意。</div></div>'
     + (action? '<div class="orderAction">'+action+'</div>' : '')
     + (o.reported?'<div class="card"><span class="tag warn">售后</span> <span style="font-size:13px">已提交补寄申请，客服核实后处理（规则待定）。</span></div>':'')
@@ -367,12 +378,13 @@ class App {
   vSocial(){
     const mem = [{n:"我",c:S.coat}].concat(S.coMembers);
     return '<div class="page content">'+this.statusbar(false)+'<div class="topbar" style="'+(this.mode==="desktop"?"padding-top:18px":"")+'"><div class="title">合养与礼赠</div><span></span></div><div class="scroll">'
-    + '<div class="card"><div class="row"><h4 style="margin:0">一起照顾 '+esc(S.name)+'</h4><span class="tag">'+mem.length+' 位</span></div>'
-    + '<div style="display:flex;gap:12px;margin:14px 0;align-items:center">'+mem.map(m=>'<div style="text-align:center"><div style="width:58px;height:66px;border-radius:18px;background:#f4e9da;overflow:hidden" class="miniCat" data-coat="'+m.c+'"></div><div class="muted">'+esc(m.n)+'</div></div>').join("")
-    + (S.coMembers.length<2?'<button id="inviteBtn" style="width:58px;height:66px;border-radius:18px;border:1.5px dashed #c9ad8a;color:#8c7563;font-size:24px">+</button>':'')+'</div>'
-    + '<div class="muted">合养成员都可以喂食，产出计入共同账本。邀请不给现金、不分佣，产出不可交易或提现。</div>'
-    + (S.coMembers.length?'<div style="margin-top:10px"><button class="btn light sm" id="friendFeed">请合养伙伴帮我喂一次</button></div>':'')+'</div>'
-    + '<div class="card"><div class="row"><div><h4 style="margin:0">把咖啡送给别人</h4><div class="muted">达到门槛后，可以寄给朋友并附上留言卡片</div></div><button class="btn sm '+(S.ledger>=TH?"":"light")+'" id="giftBtn" '+(S.ledger>=TH?"":"disabled")+'>去送礼</button></div></div>'
+    + '<div class="card coop"><div class="row"><div><h4 style="margin:0">办公室合养</h4><div class="muted">最多 5 人一起养「'+esc(S.name)+'」，一起攒一袋，也能一起合买</div></div><span class="tag">'+mem.length+' / 5 人</span></div>'
+    + '<div class="slots" style="margin:14px 0 4px">'+[0,1,2,3,4].map(i=>{ const m=mem[i]; return m?'<div><div class="slot miniCat" data-coat="'+m.c+'"></div><div class="muted">'+esc(m.n)+'</div></div>':'<div><div class="slot empty">'+(i===mem.length?'<button id="inviteBtn">+</button>':'')+'</div><div class="muted">&nbsp;</div></div>'; }).join("")+'</div>'
+    + (mem.length<5?'<button class="btn block red" id="inviteBtn2" style="margin-top:12px">邀请同事 / 好友一起养</button>':'<div class="muted" style="margin-top:8px">已满 5 人</div>')
+    + '<div class="muted" style="margin-top:10px">合养成员都可以喂食，产出计入共同账本。邀请不给现金、不分佣，产出不可交易或提现。</div>'
+    + (S.coMembers.length?'<div style="margin-top:10px;display:flex;gap:8px"><button class="btn light sm" id="friendFeed">请合养伙伴帮我喂一次</button><button class="btn sm" id="coShop">和伙伴合买一袋</button></div>':'<div class="muted" style="margin-top:6px">邀请 1 位以上伙伴后，可以一起合买一袋真咖啡。</div>')+'</div>'
+    + '<div class="card"><div class="row"><div><h4 style="margin:0">把咖啡送给别人</h4><div class="muted">送朋友、送同事：附贺卡，TA 会收到拆礼物页面</div></div></div>'
+    + '<div style="display:flex;gap:8px;margin-top:12px"><button class="btn sm" id="giftShop">去咖啡铺买来送</button><button class="btn light sm '+(S.ledger>=TH?"":"off")+'" id="giftBtn" '+(S.ledger>=TH?"":"disabled")+'>用账本兑换送出</button></div></div>'
     + (S.gifts.length?'<div class="card"><h4>送出的礼物</h4>'+S.gifts.map(g=>'<div class="row" style="padding:6px 0;font-size:13px"><span>送给 '+esc(g.to)+'</span><span class="muted">'+g.d+'</span></div>').join("")+'</div>':'')
     + '<div class="card"><h4>照顾记录</h4>'+(S.log.slice(-5).reverse().map(l=>'<div class="row" style="padding:6px 0;font-size:13px"><span>'+l.t+'</span><span class="muted">'+l.d+'</span></div>').join("")||'<div class="muted">暂无</div>')+'</div>'
     + '</div></div>';
