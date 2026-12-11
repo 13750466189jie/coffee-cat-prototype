@@ -18,7 +18,7 @@ const LOGI = ["备货","印尼加工 / 烘焙","包装贴标","出口发出","�
 function fresh(){
   return {onboarded:false, coat:"classic", acc:"none", nest:"tree", name:"Kopi",
     cherries:12, fedG:0, stage:"idle", fedAmount:0, batchNo:1,
-    batches:[], ledger:40, orders:[], coMembers:[], gifts:[], feeds:0, night:false, log:[]};
+    batches:[], ledger:40, owned:{nest:[],coat:[],acc:[]}, orders:[], coMembers:[], gifts:[], feeds:0, night:false, log:[]};
 }
 let S = load();
 function load(){ try{ const v = JSON.parse(localStorage.getItem(KEY)); if(v && v.ledger!==undefined) return Object.assign(fresh(), v);}catch(e){} return fresh(); }
@@ -379,17 +379,6 @@ class App {
   }
   vGift(){ this.shipGift = true; const h = this.vShip(); this.shipGift=false; return h; }
 
-  // ---------- 外观与猫窝 ----------
-  vStyle(){
-    const coats = Object.keys(COATS).map(k=>'<button class="coatPick" data-c="'+k+'" style="flex:1;padding:8px 4px;border-radius:14px;background:'+(S.coat===k?"#fff":"#f4ebde")+';border:2px solid '+(S.coat===k?"#4a2f21":"transparent")+'"><div style="width:100%;height:70px" class="miniCat" data-coat="'+k+'"></div><div style="font-size:11px">'+COATS[k].name+'</div></button>').join("");
-    const accs = Object.keys(ACCS).map(k=>'<button class="chip accPick" data-a="'+k+'" style="background:'+(S.acc===k?"#4a2f21":"#f1e3d0")+';color:'+(S.acc===k?"#fff":"#6b5646")+';border:0">'+ACCS[k]+'</button>').join("");
-    const nests = Object.keys(NESTS).map(k=>'<button class="nestPick" data-n="'+k+'" style="width:48%;margin-bottom:10px;border-radius:16px;overflow:hidden;border:2px solid '+(S.nest===k?"#4a2f21":"transparent")+';background:#fff;text-align:left"><div style="height:90px;overflow:hidden;position:relative"><div style="position:absolute;inset:0">'+nestSVG(k,false).replace('xMidYMid slice','xMidYMin slice')+'</div></div><div style="padding:6px 10px"><div style="font-size:13px;font-weight:600">'+NESTS[k].name+'</div><div class="muted" style="font-size:11px">'+NESTS[k].desc+'</div></div></button>').join("");
-    return '<div class="page content">'+this.statusbar(false)+'<div class="topbar" style="'+(this.mode==="desktop"?"padding-top:18px":"")+'"><button class="iconbtn" data-go="home">'+IC.back+'</button><div class="title">外观与猫窝</div><span></span></div><div class="scroll">'
-    + '<div class="card"><h4>花色</h4><div style="display:flex;gap:8px">'+coats+'</div></div>'
-    + '<div class="card"><h4>配饰</h4><div class="chips">'+accs+'</div></div>'
-    + '<div class="card"><h4>猫窝</h4><div style="display:flex;flex-wrap:wrap;justify-content:space-between">'+nests+'</div></div>'
-    + '<div class="card"><h4>关于这只猫</h4><div class="muted">咖啡猫的原型是亚洲棕榈狸（麝香猫/椰子猫），不是家猫。它额头有白色面罩，眼下有白斑，身体有斑纹，尾巴长、后半段深色、没有环纹；夜间活动，喜欢在树上，以水果为主，会挑成熟的咖啡果。</div></div>'
-    + '</div></div>';
-  }
+  // ---------- 外观与猫窝：见 gallery.js（全屏画廊） ----------
 }
 const INP = "width:100%;height:46px;border-radius:14px;border:1px solid #e3d3bf;background:#fffdf9;padding:0 14px;font-size:14px;color:#3b2a20;outline:none;margin-bottom:10px;font-family:inherit;";

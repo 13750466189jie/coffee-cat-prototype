@@ -134,11 +134,7 @@ App.prototype.after = function(){
     const ff=V.querySelector("#friendFeed"); if(ff) ff.onclick=()=>{ if(S.stage!=="idle"){ CCAudio.sfx("error"); this.toast("它正在消化或有产出待处理"); return; } this.feedByFriend(); };
     const gb=V.querySelector("#giftBtn"); if(gb && S.ledger>=TH) gb.onclick=()=>{ CCAudio.sfx("share"); this.go("gift"); };
   }
-  if(v==="style"){
-    V.querySelectorAll(".coatPick").forEach(b=>b.onclick=()=>{ S.coat=b.dataset.c; save(); syncAll(); });
-    V.querySelectorAll(".accPick").forEach(b=>b.onclick=()=>{ S.acc=b.dataset.a; save(); syncAll(); });
-    V.querySelectorAll(".nestPick").forEach(b=>b.onclick=()=>{ S.nest=b.dataset.n; save(); syncAll(); });
-  }
+  if(v==="style") this.mountGallery();
 };
 
 App.prototype.feed = async function(ch, c, byFriend){
